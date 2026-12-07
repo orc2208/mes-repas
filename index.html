@@ -174,9 +174,10 @@ function analyse(r){const items=usable();const have=[],miss=[],used=new Map();
  let score=[...used.values()].reduce((s,x)=>s+weight(x),0)-1.5*miss.length+(miss.length?0:3)-(recent?20:0);
  return{have,miss,used:[...used.values()],score}}
 function ranked(){return recs.filter(r=>!r.c||r.c==='plat').map(r=>({r,a:analyse(r)})).sort((x,y)=>y.a.score-x.a.score||(x.r.m||0)-(y.r.m||0))}
+let MAC={};function macHTML(r){const m=MAC[r.id];if(!m)return'';return`<p class="muted" style="margin:4px 0 8px">Par portion (estimé) : <b>${m[0]} kcal</b> · protéines ${m[1]} g · glucides ${m[2]} g · lipides ${m[3]} g <button type="button" class="btn" style="min-height:32px;padding:5px 12px;margin-left:6px" data-mange="${esc(r.id)}" data-nom="${esc(r.t)}">Je mange ça</button></p>`}
 function ficheHTML(r,a,extra){const why=a.used.length?'Utilise : '+a.used.sort((x,y)=>(left(x.peremption)??99)-(left(y.peremption)??99)).map(x=>{const n=left(x.peremption);return esc(x.nom)+(n!==null&&n<=3?' ('+(n===0?"périme aujourd'hui":n===1?'périme demain':'périme dans '+n+' j')+')':'')}).join(', '):'';
  return`${extra||''}<div>${(r.a||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${r.m?`<span class="tag">${esc(r.m)} min</span>`:''}${r.n?`<span class="tag">★ ${esc(r.n)}/5${r.v?' · '+esc(r.v)+' avis':''}</span>`:''}${r.s?`<span class="tag">${esc(r.s)}</span>`:''}</div>
- <h2>${esc(r.t)}</h2>${why?`<p class="why">${why}</p>`:''}${a.miss.length?`<p class="muted">Il te manque ${a.miss.length} ingrédient${a.miss.length>1?'s':''}.</p>`:''}
+ <h2>${esc(r.t)}</h2>${macHTML(r)}${why?`<p class="why">${why}</p>`:''}${a.miss.length?`<p class="muted">Il te manque ${a.miss.length} ingrédient${a.miss.length>1?'s':''}.</p>`:''}
  <div class="cols"><div><h3>Ingrédients</h3><ul class="ing">${[...a.have,...a.miss].map(([n,q,c])=>`<li><span class="${c}">${esc(n)}</span><span class="q">${esc(q)}</span></li>`).join('')}</ul></div>
  <div><h3>Étapes</h3>${steps(r)}</div></div>`}
 function steps(r){const st=r.e||(claudeMenu&&claudeMenu.id===r.id&&claudeMenu.resume)||null;const link=/^https:\/\//.test(r.u||'')?`<p><a class="btn" href="${esc(r.u)}" target="_blank" rel="noopener">Voir la recette complète${r.s?' sur '+esc(r.s):''}</a></p>`:'';return(st?`<ol class="steps">${st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<p class="muted">Les étapes détaillées sont sur la recette d\'origine. Le jour où elle est au menu, Claude t\'en fait le résumé ici.</p>')+link}
@@ -274,12 +275,13 @@ function mkDb(){const subs=[];const sp=p=>{const i=p.lastIndexOf('/');return[p.s
   delete:async()=>{const {error}=await sb.from('docs').delete().eq('coll',c).eq('id',i);if(error)throw error;refresh(false)},
   onSnapshot:(cb,err)=>{const x={k:'d',c,i,cb,err};subs.push(x);run(x);return()=>{}}}};
  return{doc:ref,collection:c=>({doc:i=>ref(c+'/'+i),add:async d=>{const i=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);await ref(c+'/'+i).set(d)},
-  onSnapshot:(cb,err)=>{const x={k:'c',c,cb,err,slow:c==='recettes'};subs.push(x);run(x);return()=>{}}})}}
+  onSnapshot:(cb,err)=>{const x={k:'c',c,cb,err,slow:c==='recettes'||c==='macros'};subs.push(x);run(x);return()=>{}}})}}
 function start(){db=mkDb();
  const err=()=>{clearTimeout(timer);$('#sub').textContent='Tes données sont momentanément indisponibles.'};
  const ok=s=>{if(!s.metadata.fromCache)clearTimeout(timer)};
  db.collection('inventaire').onSnapshot(s=>{ok(s);inv=s.docs.map(d=>({id:d.id,...d.data()}));all()},err);
  db.collection('recettes').onSnapshot(s=>{ok(s);recs=s.docs.flatMap(d=>(d.data().r||[]));all()},err);
+ db.collection('macros').onSnapshot(s=>{MAC=Object.assign({},...s.docs.map(d=>d.data().m||{}));all()},err);
  db.doc('courses/liste').onSnapshot(s=>{courses=s.exists?(s.data().articles||[]).map(a=>({...a})):[];renderCourses()},err);
  db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];renderToday();renderSide()},err);
  db.doc('comparatifs/dernier').onSnapshot(s=>{if(s.exists)renderCmp(s.data())},err);
@@ -310,7 +312,7 @@ async function render(){if(!sb)return;const d=today();
  const kSport=(sj.kcal_actives!=null?sj.kcal_actives:acts.filter(a=>a.d===d).reduce((s,a)=>s+(a.kcal||0),0))||0;
  const objK=BASE+kSport;const t=journal.items.reduce((s,x)=>({k:s.k+x.kcal,p:s.p+x.p,g:s.g+x.g,l:s.l+x.l}),{k:0,p:0,g:0,l:0});
  $$('#fobj').innerHTML=bar('Calories',t.k,objK,'kcal')+bar('Protéines',t.p,PROT,'g')+bar('Glucides',t.g,Math.max(0,(objK-PROT*4-objK*0.28)/4),'g')+bar('Lipides',t.l,objK*0.28/9,'g')+`<p class="muted" style="margin-top:8px">Objectif : base ${BASE} kcal${kSport?` + ${Math.round(kSport)} kcal de sport aujourd'hui`:''}, protéines 1,8 g/kg (${PROT} g). Estimation à ajuster.</p>`;
- $$('#fjlist').innerHTML=journal.items.length?'<ul style="margin-top:10px">'+journal.items.map((x,i)=>`<li style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f1e4dc"><span>${esc(x.nom)} (${x.q} g)</span><span>${Math.round(x.kcal)} kcal · P ${Math.round(x.p)} · G ${Math.round(x.g)} · L ${Math.round(x.l)} <a href="#forme" data-del="${i}" style="color:#e0533d">✕</a></span></li>`).join('')+'</ul>':'';
+ $$('#fjlist').innerHTML=journal.items.length?'<ul style="margin-top:10px">'+journal.items.map((x,i)=>`<li style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f1e4dc"><span>${esc(x.nom)}${x.q>1?` (${x.q} g)`:''}</span><span>${Math.round(x.kcal)} kcal · P ${Math.round(x.p)} · G ${Math.round(x.g)} · L ${Math.round(x.l)} <a href="#forme" data-del="${i}" style="color:#e0533d">✕</a></span></li>`).join('')+'</ul>':'';
  const days=[...Array(7)].map((_,i)=>new Date(Date.now()-i*864e5).toLocaleDateString('sv-SE'));
  $$('#fsport').innerHTML=days.map(dd=>{const s=(sante.find(x=>x.id===dd)||{}).data;const a=acts.filter(x=>x.d===dd);if(!s&&!a.length)return'';
   return `<div style="padding:8px 0;border-bottom:1px solid #f1e4dc"><b>${new Date(dd).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})}</b><br>${s?`<span class="muted">Santé : ${s.kcal_actives??'?'} kcal actives · ${s.pas??'?'} pas${s.entrainements?' · '+esc(s.entrainements):''}</span><br>`:''}${a.map(x=>`🏃 ${esc(x.t)} · ${esc(x.type)} · ${x.min} min${x.km?' · '+x.km+' km':''}${x.kcal?' · '+x.kcal+' kcal':''}`).join('<br>')}</div>`}).join('')||'<p class="muted">Rien encore. Connecte Strava ou le raccourci Santé.</p>';
@@ -329,7 +331,9 @@ $$('#fsk').addEventListener('click',async()=>{const r=await fn('sante-cle');if(!
  $$('#fskc').onclick=()=>navigator.clipboard.writeText(r.cle)});
 function alertMsg(m){$$('#fskout').textContent=m||'erreur'}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';location.hash='forme';setTimeout(()=>{$$('#fstr').textContent=ok?'connecté':'échec de connexion, réessaie'},300)}if(location.hash==='#forme')render()});
-window.renderForme=render;setInterval(()=>{if(location.hash==='#forme'&&!document.hidden)render()},60000);
+window.renderForme=render;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mange]');if(!b)return;const m=MAC[b.dataset.mange];if(!m||!sb)return;const j=(await getDoc('journal',today()))||{items:[]};j.items.push({nom:b.dataset.nom+' (estimé)',q:1,kcal:m[0],p:m[1],g:m[2],l:m[3],h:new Date().toISOString()});await setDoc('journal',today(),j);b.textContent='Ajouté à Forme ✓';b.disabled=true});
+setInterval(()=>{if(location.hash==='#forme'&&!document.hidden)render()},60000);
 if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';history.replaceState(null,'','#forme');setTimeout(()=>{route&&route();render()},1500)}
 })();
 </script>
