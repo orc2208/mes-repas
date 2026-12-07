@@ -309,7 +309,7 @@ $('#lsu').onclick=async()=>{const em=$('#le').value.trim(),pw=$('#lp').value;if(
 (async()=>{if(!window.supabase||!CFG.url){clearTimeout(timer);$('#sub').textContent='Configuration manquante.';return}
  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
  const {data}=await sb.auth.getSession();if(!data.session){showLogin();return}start()})();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 
 </script><script>
 (()=>{const $$=s=>document.querySelector(s);const today=()=>new Date().toLocaleDateString('sv-SE');const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
