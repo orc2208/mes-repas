@@ -66,6 +66,7 @@ input,select,textarea{font:16px Inter,sans-serif;padding:10px 14px;border:1px so
 .d{font-weight:600;white-space:nowrap;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--chip)}
 .d.r{background:var(--tom);color:#fff}.d.y{background:var(--musbg);color:light-dark(#7a5600,#f5c74a)}.d.g{background:var(--basbg);color:var(--bas)}
 .muted{color:var(--mut);font-size:14px}
+.card{background:#fff;border-radius:18px;box-shadow:0 6px 20px rgba(60,30,20,.08)}.card h3{margin:0 0 10px;font-size:19px}#fj.filters{grid-template-columns:repeat(2,minmax(0,1fr))}#fj .wide{grid-column:1/-1}code{background:#f6ece6;padding:2px 6px;border-radius:6px;font-size:13px}
 .form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.3fr) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--sh)}
 @media(max-width:760px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .wide{grid-column:1/-1}}
 label{font-size:13px;color:var(--mut);display:grid;gap:5px;font-weight:500}
@@ -101,7 +102,7 @@ td input{min-height:36px;padding:6px 10px}
 <rect x="150" y="84" width="48" height="12" rx="6" fill="#3a2a24"/><ellipse cx="95" cy="92" rx="66" ry="30" fill="#2b2220"/><ellipse cx="95" cy="86" rx="62" ry="24" fill="#41332e"/><ellipse cx="95" cy="86" rx="54" ry="19" fill="#4f3e37"/>
 <ellipse cx="78" cy="84" rx="16" ry="11" fill="#fff8ec"/><circle cx="80" cy="84" r="6" fill="#f4b400"/><ellipse cx="112" cy="88" rx="15" ry="10" fill="#fff8ec"/><circle cx="113" cy="88" r="5.5" fill="#f4b400"/>
 <circle cx="98" cy="76" r="4" fill="#4a9a52"/><circle cx="104" cy="96" r="3.5" fill="#4a9a52"/><circle cx="66" cy="94" r="3" fill="#e0573f"/><path d="M40 80c20-14 90-14 110 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/></svg></div>
-<nav><a href="#aujourdhui" data-n="aujourdhui">Aujourd'hui</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a></nav></header>
+<nav><a href="#aujourdhui" data-n="aujourdhui">Aujourd'hui</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a></nav></header>
 <main>
 <section data-v="aujourdhui"><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
@@ -120,6 +121,26 @@ td input{min-height:36px;padding:6px 10px}
 <ul class="cl" id="clist"></ul><div class="btns"><button id="ccopy">Copier la liste</button><button id="cclear">Retirer les articles cochés</button></div>
 <p class="note">Pour le Drive : dis à Claude « remplis mon panier Leclerc ». Il reprend cette liste, compare les prix et remplit le panier. Toi, tu choisis le créneau et tu valides.</p>
 <h2 style="font-size:24px;margin:28px 0 6px">Comparatif du dernier panier</h2><p class="muted" id="cmpmeta">Aucun panier comparé pour l'instant.</p><table class="stack"><thead><tr><th>Besoin</th><th>Choisi</th><th>Prix</th><th>Nutri-Score</th><th>Avis</th><th>Autres options</th></tr></thead><tbody id="cmp"></tbody></table></section>
+<section data-v="forme"><h2 style="font-size:28px;margin-bottom:14px">Forme : macros et sport</h2>
+<div class="grid"><div>
+<div class="card" style="padding:18px;margin-bottom:16px"><h3>Aujourd'hui</h3><div id="fobj"></div></div>
+<div class="card" style="padding:18px;margin-bottom:16px"><h3>Ajouter ce que j'ai mangé</h3>
+<form id="fj" class="filters" style="flex-wrap:wrap">
+<label class="wide">Produit scanné<select id="fjp"><option value="">(aucun, saisie libre)</option></select></label>
+<label class="wide">Nom<input id="fjn" required placeholder="Chili con carne, steak…"></label>
+<label>Quantité (g)<input id="fjg" type="number" min="0" value="100"></label>
+<label>kcal / 100 g<input id="fjk" type="number" step="0.1" min="0"></label>
+<label>Protéines / 100 g<input id="fjpp" type="number" step="0.1" min="0"></label>
+<label>Glucides / 100 g<input id="fjgl" type="number" step="0.1" min="0"></label>
+<label>Lipides / 100 g<input id="fjl" type="number" step="0.1" min="0"></label>
+<button class="btn">Ajouter</button></form><p class="muted" id="fjst" style="margin-top:8px"></p><div id="fjlist"></div></div>
+</div><div>
+<div class="card" style="padding:18px;margin-bottom:16px"><h3>Sport des 7 derniers jours</h3><div id="fsport"><p class="muted">Rien encore.</p></div></div>
+<div class="card" style="padding:18px"><h3>Connexions</h3>
+<p><b>Strava</b> : <span id="fstr">non connecté</span></p><p style="margin:8px 0 14px"><button class="btn" id="fstrc" type="button">Connecter Strava</button> <button class="btn ghost" id="fstrs" type="button">Synchroniser</button></p>
+<p><b>Apple Santé / Apple Watch</b> : via un raccourci iPhone qui envoie chaque soir tes calories, pas et entraînements.</p>
+<p style="margin:8px 0"><button class="btn" id="fsk" type="button">Créer ma clé Santé</button></p><div id="fskout" class="muted"></div>
+</div></div></div></section>
 </main>
 <div class="modal" id="modal"><div class="fiche" id="mbody"></div></div>
 <div class="modal" id="cam"><div class="fiche" style="max-width:520px"><button class="x" id="camx" type="button">Fermer</button><h3>Vise le code-barres</h3><video id="camv" playsinline muted autoplay style="width:100%;border-radius:14px;background:#000;aspect-ratio:3/4;object-fit:cover;margin-top:8px"></video><p class="muted" id="camst" role="status"></p></div></div>
@@ -216,9 +237,9 @@ async function readCode(canvas,blob){
  try{if('BarcodeDetector' in window){const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']}).detect(canvas);if(r[0])return r[0].rawValue}}catch{}
  try{const ZX=await loadZX();const u=URL.createObjectURL(blob);try{const r=await new ZX.BrowserMultiFormatReader().decodeFromImageUrl(u);return r.getText()}finally{URL.revokeObjectURL(u)}}catch{}
  return ''}
-async function offLookup(ean){try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+ean+'.json?fields=product_name_fr,product_name,brands,quantity,nutriscore_grade,categories_tags');if(!r.ok)return null;const j=await r.json();if(j.status!==1||!j.product)return null;const p=j.product;const nm=String(p.product_name_fr||p.product_name||'').trim();if(!nm)return null;const br=String(p.brands||'').split(',')[0].trim();const cats=(p.categories_tags||[]).join(' ');
+async function offLookup(ean){try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+ean+'.json?fields=product_name_fr,product_name,brands,quantity,nutriscore_grade,categories_tags,nutriments');if(!r.ok)return null;const j=await r.json();if(j.status!==1||!j.product)return null;const p=j.product;const nm=String(p.product_name_fr||p.product_name||'').trim();if(!nm)return null;const br=String(p.brands||'').split(',')[0].trim();const cats=(p.categories_tags||[]).join(' ');
  const rayon=/frozen|surgel/.test(cats)?'Surgelés':/meat|fish|viande|poisson|seafood/.test(cats)?'Viande / poisson':/fruit|vegetable|legume/.test(cats)?'Fruits et légumes':/dair|cheese|yogurt|fromage|egg|oeuf|cream/.test(cats)?'Frais':'Épicerie';
- const g=String(p.nutriscore_grade||'').toUpperCase();return{nom:br&&!nm.toLowerCase().includes(br.toLowerCase())?nm+' '+br:nm,quantite:String(p.quantity||''),rayon,ns:/^[A-E]$/.test(g)?g:''}}catch{return null}}
+ const g=String(p.nutriscore_grade||'').toUpperCase();const nu=p.nutriments||{};const r1=x=>{const n=parseFloat(x);return isFinite(n)?Math.round(n*10)/10:null};return{nom:br&&!nm.toLowerCase().includes(br.toLowerCase())?nm+' '+br:nm,quantite:String(p.quantity||''),rayon,ns:/^[A-E]$/.test(g)?g:'',nut:{kcal:r1(nu['energy-kcal_100g']),p:r1(nu.proteins_100g),g:r1(nu.carbohydrates_100g),l:r1(nu.fat_100g)}}}catch{return null}}
 async function fillFromEan(ean){const st=$('#scanst');scanned={ean};location.hash='frigo';st.textContent='Code '+ean+' lu, je cherche le produit…';let info=null;
  const k=db?await db.doc('produits/'+ean).get().catch(()=>null):null;if(k&&k.exists)info={...k.data(),connu:true};
  if(!info)info=await offLookup(ean);
@@ -236,7 +257,7 @@ $('#scanlive').onclick=async()=>{const st=$('#camst');$('#cam').classList.add('o
   const res=await camRd.decodeOnceFromConstraints({video:{facingMode:'environment'}},'camv');stopCam();if(navigator.vibrate)navigator.vibrate(60);fillFromEan(res.getText())
  }catch(e){if($('#cam').classList.contains('on'))st.textContent='Caméra indisponible : autorise-la dans les réglages, ou utilise le bouton Photo.'}};
 const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses()};
-function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
+function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses','forme'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
 addEventListener('hashchange',route);route();all();
 const timer=setTimeout(()=>{$('#sub').textContent='Impossible de joindre tes données pour l\'instant. Réessaie dans un moment.'},10000);
 const CFG=window.MR_CONFIG||{};let sb=null;
@@ -248,7 +269,7 @@ function mkDb(){const subs=[];const sp=p=>{const i=p.lastIndexOf('/');return[p.s
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
  const ref=p=>{const [c,i]=sp(p);return{
   get:async()=>{const {data}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();return{exists:!!data,data:()=>data?data.data:undefined}},
-  set:async d=>{const {error}=await sb.from('docs').upsert({coll:c,id:i,data:d,updated_at:now()},{onConflict:'coll,id'});if(error)throw error;refresh(false)},
+  set:async d=>{const {error}=await sb.from('docs').upsert({coll:c,id:i,data:d,updated_at:now()},{onConflict:'owner,coll,id'});if(error)throw error;refresh(false)},
   update:async d=>{const {data}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();if(!data)throw new Error('absent');const {error}=await sb.from('docs').update({data:{...data.data,...d},updated_at:now()}).eq('coll',c).eq('id',i);if(error)throw error;refresh(false)},
   delete:async()=>{const {error}=await sb.from('docs').delete().eq('coll',c).eq('id',i);if(error)throw error;refresh(false)},
   onSnapshot:(cb,err)=>{const x={k:'d',c,i,cb,err};subs.push(x);run(x);return()=>{}}}};
@@ -274,4 +295,42 @@ $('#lsu').onclick=async()=>{const em=$('#le').value.trim(),pw=$('#lp').value;if(
  const {data}=await sb.auth.getSession();if(!data.session){showLogin();return}start()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-</script></body></html>
+</script><script>
+(()=>{const $$=s=>document.querySelector(s);const today=()=>new Date().toLocaleDateString('sv-SE');const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const POIDS=64,PROT=Math.round(POIDS*1.8),BASE=1900;
+const fn=async(route,opt={})=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/api/'+route,{method:opt.method||'POST',headers:{authorization:'Bearer '+session.access_token,apikey:CFG.key,'content-type':'application/json'},body:opt.body?JSON.stringify(opt.body):undefined});return r.json()};
+const getDoc=async(c,i)=>{const {data}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();return data?data.data:null};
+const getColl=async c=>{const {data}=await sb.from('docs').select('id,data').eq('coll',c);return data||[]};
+const setDoc=async(c,i,d)=>{const {error}=await sb.from('docs').upsert({coll:c,id:i,data:d,updated_at:new Date().toISOString()},{onConflict:'owner,coll,id'});if(error)throw error};
+const bar=(lab,v,obj,u)=>{const pc=obj?Math.min(100,Math.round(v/obj*100)):0;return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${lab}</span><b>${Math.round(v)} / ${Math.round(obj)} ${u}</b></div><div style="height:10px;border-radius:6px;background:#f1e4dc;overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc>=100?'#4a9a52':'#e0533d'}"></div></div></div>`};
+let journal={items:[]};
+async function render(){if(!sb)return;const d=today();
+ const [j,sante,strava]=await Promise.all([getDoc('journal',d),getColl('sante'),getDoc('sport','strava')]);journal=j||{items:[]};
+ const sj=(sante.find(x=>x.id===d)||{}).data||{};const acts=(strava&&strava.activites)||[];
+ const kSport=(sj.kcal_actives!=null?sj.kcal_actives:acts.filter(a=>a.d===d).reduce((s,a)=>s+(a.kcal||0),0))||0;
+ const objK=BASE+kSport;const t=journal.items.reduce((s,x)=>({k:s.k+x.kcal,p:s.p+x.p,g:s.g+x.g,l:s.l+x.l}),{k:0,p:0,g:0,l:0});
+ $$('#fobj').innerHTML=bar('Calories',t.k,objK,'kcal')+bar('Protéines',t.p,PROT,'g')+bar('Glucides',t.g,Math.max(0,(objK-PROT*4-objK*0.28)/4),'g')+bar('Lipides',t.l,objK*0.28/9,'g')+`<p class="muted" style="margin-top:8px">Objectif : base ${BASE} kcal${kSport?` + ${Math.round(kSport)} kcal de sport aujourd'hui`:''}, protéines 1,8 g/kg (${PROT} g). Estimation à ajuster.</p>`;
+ $$('#fjlist').innerHTML=journal.items.length?'<ul style="margin-top:10px">'+journal.items.map((x,i)=>`<li style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f1e4dc"><span>${esc(x.nom)} (${x.q} g)</span><span>${Math.round(x.kcal)} kcal · P ${Math.round(x.p)} · G ${Math.round(x.g)} · L ${Math.round(x.l)} <a href="#forme" data-del="${i}" style="color:#e0533d">✕</a></span></li>`).join('')+'</ul>':'';
+ const days=[...Array(7)].map((_,i)=>new Date(Date.now()-i*864e5).toLocaleDateString('sv-SE'));
+ $$('#fsport').innerHTML=days.map(dd=>{const s=(sante.find(x=>x.id===dd)||{}).data;const a=acts.filter(x=>x.d===dd);if(!s&&!a.length)return'';
+  return `<div style="padding:8px 0;border-bottom:1px solid #f1e4dc"><b>${new Date(dd).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})}</b><br>${s?`<span class="muted">Santé : ${s.kcal_actives??'?'} kcal actives · ${s.pas??'?'} pas${s.entrainements?' · '+esc(s.entrainements):''}</span><br>`:''}${a.map(x=>`🏃 ${esc(x.t)} · ${esc(x.type)} · ${x.min} min${x.km?' · '+x.km+' km':''}${x.kcal?' · '+x.kcal+' kcal':''}`).join('<br>')}</div>`}).join('')||'<p class="muted">Rien encore. Connecte Strava ou le raccourci Santé.</p>';
+ $$('#fstr').textContent=strava?`connecté, mis à jour le ${new Date(strava.maj).toLocaleString('fr-FR')}`:'non connecté';
+ const inv=await getColl('inventaire');const sel=$$('#fjp');const cur=sel.value;sel.innerHTML='<option value="">(aucun, saisie libre)</option>'+inv.filter(x=>x.data.ean).map(x=>`<option value="${esc(x.data.ean)}">${esc(x.data.nom)}</option>`).join('');sel.value=cur}
+$$('#fjp').addEventListener('change',async e=>{const ean=e.target.value;if(!ean)return;$$('#fjst').textContent='Je cherche les valeurs nutritionnelles…';
+ let k=await getDoc('produits',ean);let nut=k&&k.nut;if(!nut){const o=await offLookup(ean);nut=o&&o.nut;if(o)$$('#fjn').value=o.nom}else $$('#fjn').value=k.nom||'';
+ if(nut&&nut.kcal!=null){$$('#fjk').value=nut.kcal;$$('#fjpp').value=nut.p??'';$$('#fjgl').value=nut.g??'';$$('#fjl').value=nut.l??'';$$('#fjst').textContent='Valeurs de l\'étiquette (Open Food Facts) pour 100 g.'}else $$('#fjst').textContent='Pas de valeurs trouvées : saisis-les depuis l\'étiquette.'});
+$$('#fj').addEventListener('submit',async e=>{e.preventDefault();const q=+$$('#fjg').value||0,f=x=>(+$$(x).value||0)*q/100;
+ journal.items.push({nom:$$('#fjn').value.trim(),q,kcal:f('#fjk'),p:f('#fjpp'),g:f('#fjgl'),l:f('#fjl'),h:new Date().toISOString()});await setDoc('journal',today(),journal);e.target.reset();$$('#fjg').value=100;$$('#fjst').textContent='Ajouté.';render()});
+$$('#fjlist').addEventListener('click',async e=>{const i=e.target.dataset.del;if(i==null)return;e.preventDefault();journal.items.splice(+i,1);await setDoc('journal',today(),journal);render()});
+$$('#fstrc').addEventListener('click',async()=>{const r=await fn('strava-start');if(r.url)location.href=r.url;else alertMsg(r.erreur)});
+$$('#fstrs').addEventListener('click',async()=>{$$('#fstr').textContent='synchronisation…';const r=await fn('strava-sync');if(!r.ok)$$('#fstr').textContent=r.raison||r.erreur||'erreur';render()});
+$$('#fsk').addEventListener('click',async()=>{const r=await fn('sante-cle');if(!r.cle){$$('#fskout').textContent=r.erreur||'erreur';return}
+ $$('#fskout').innerHTML=`<p style="margin:8px 0">Clé créée. Elle ne s'affiche qu'une fois : copie-la dans le raccourci (une nouvelle clé remplace l'ancienne).</p><p><b>Adresse :</b> <code style="word-break:break-all">${esc(r.url)}</code></p><p><b>Clé :</b> <code style="word-break:break-all">${esc(r.cle)}</code></p><p><button class="btn ghost" type="button" id="fskc">Copier la clé</button></p>`;
+ $$('#fskc').onclick=()=>navigator.clipboard.writeText(r.cle)});
+function alertMsg(m){$$('#fskout').textContent=m||'erreur'}
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';location.hash='forme';setTimeout(()=>{$$('#fstr').textContent=ok?'connecté':'échec de connexion, réessaie'},300)}if(location.hash==='#forme')render()});
+window.renderForme=render;setInterval(()=>{if(location.hash==='#forme'&&!document.hidden)render()},60000);
+if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';history.replaceState(null,'','#forme');setTimeout(()=>{route&&route();render()},1500)}
+})();
+</script>
+</body></html>
