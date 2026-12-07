@@ -70,10 +70,13 @@ Deno.serve(async (req) => {
       return json({ cle, url: `${URL_}/functions/v1/api/sante` });
     }
     if (route === "sante" && req.method === "POST") { // envoi quotidien du raccourci Apple Santé
-      const cle = req.headers.get("x-cle") ?? ""; if (cle.length < 40) return json({ erreur: "clé manquante" }, 401);
+      // La clé est acceptée dans l'en-tête x-cle, dans le corps JSON (champ "cle") ou dans l'adresse (?cle=...), car les raccourcis varient.
+      const b = await req.json().catch(() => ({}));
+      const cle = String(req.headers.get("x-cle") ?? b.cle ?? u.searchParams.get("cle") ?? "").trim();
+      if (cle.length < 40) return json({ erreur: "clé manquante" }, 401);
       const { data: row } = await admin.from("secrets").select("owner").eq("sante_key_hash", await sha(cle)).maybeSingle();
       if (!row) return json({ erreur: "clé invalide" }, 401);
-      const b = await req.json(); // Les raccourcis envoient parfois « 1 234,5 kcal », une liste de valeurs (une par échantillon) ou du texte sur plusieurs lignes : on additionne.
+ // Les raccourcis envoient parfois « 1 234,5 kcal », une liste de valeurs (une par échantillon) ou du texte sur plusieurs lignes : on additionne.
       const vals = (x: unknown): number[] => (Array.isArray(x) ? x : String(x ?? "").split(/\n/)).map(v => parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."))).filter(n => isFinite(n));
       const num = (x: unknown) => { const v = vals(x); return v.length ? Math.round(v.reduce((a, b) => a + b, 0)) : null; };
       const last = (x: unknown) => { const v = vals(x); return v.length ? Math.round(v[v.length - 1] * 10) / 10 : null; };
