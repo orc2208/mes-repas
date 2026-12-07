@@ -70,9 +70,9 @@ Deno.serve(async (req) => {
       return json({ cle, url: `${URL_}/functions/v1/api/sante` });
     }
     if (route === "sante" && req.method === "POST") { // envoi quotidien du raccourci Apple Santé
-      // La clé est acceptée dans l'en-tête x-cle, dans le corps JSON (champ "cle") ou dans l'adresse (?cle=...), car les raccourcis varient.
+      // La clé est acceptée dans l'en-tête x-cle, dans le corps JSON (champ "cle") car les raccourcis varient.
       const b = await req.json().catch(() => ({}));
-      const cle = String(req.headers.get("x-cle") ?? b.cle ?? u.searchParams.get("cle") ?? "").trim();
+      const cle = String(req.headers.get("x-cle") ?? b.cle ?? "").trim();
       if (cle.length < 40) return json({ erreur: "clé manquante" }, 401);
       const { data: row } = await admin.from("secrets").select("owner").eq("sante_key_hash", await sha(cle)).maybeSingle();
       if (!row) return json({ erreur: "clé invalide" }, 401);
