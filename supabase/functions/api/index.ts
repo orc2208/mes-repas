@@ -73,10 +73,20 @@ Deno.serve(async (req) => {
       const cle = req.headers.get("x-cle") ?? ""; if (cle.length < 40) return json({ erreur: "clé manquante" }, 401);
       const { data: row } = await admin.from("secrets").select("owner").eq("sante_key_hash", await sha(cle)).maybeSingle();
       if (!row) return json({ erreur: "clé invalide" }, 401);
-      const b = await req.json(); const num = (x: unknown) => { const n = parseFloat(String(x ?? "").replace(",", ".")); return isFinite(n) ? Math.round(n) : null; };
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(b.date ?? "") ? b.date : new Date().toISOString().slice(0, 10);
-      await put(row.owner, "sante", d, { d, kcal_actives: num(b.kcal_actives), kcal_repos: num(b.kcal_repos), pas: num(b.pas), entrainements: String(b.entrainements ?? "").slice(0, 2000), poids: b.poids ? parseFloat(String(b.poids).replace(",", ".")) : null, recu: new Date().toISOString() });
-      return json({ ok: true, date: d });
+      const b = await req.json(); // Les raccourcis envoient parfois « 1 234,5 kcal », une liste de valeurs (une par échantillon) ou du texte sur plusieurs lignes : on additionne.
+      const vals = (x: unknown): number[] => (Array.isArray(x) ? x : String(x ?? "").split(/\n/)).map(v => parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."))).filter(n => isFinite(n));
+      const num = (x: unknown) => { const v = vals(x); return v.length ? Math.round(v.reduce((a, b) => a + b, 0)) : null; };
+      const last = (x: unknown) => { const v = vals(x); return v.length ? Math.round(v[v.length - 1] * 10) / 10 : null; };
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(b.date ?? "") ? b.date : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+      await put(row.owner, "sante", d, { d, kcal_actives: num(b.kcal_actives), kcal_repos: num(b.kcal_repos), pas: num(b.pas), entrainements: String(b.entrainements ?? "").slice(0, 2000), poids: last(b.poids), recu: new Date().toISOString() });
+      const kg = last(b.poids);
+      if (kg && kg > 30 && kg < 250) { // ajoute la pesée à la courbe de poids
+        const { data: ps } = await admin.from("docs").select("data").eq("owner", row.owner).eq("coll", "poids").eq("id", "serie").maybeSingle();
+        const liste = ((ps?.data?.liste ?? []) as { d: string; kg: number }[]).filter(x => x.d !== d);
+        liste.push({ d, kg }); liste.sort((a, b) => a.d < b.d ? -1 : 1);
+        await put(row.owner, "poids", "serie", { liste });
+      }
+      return json({ ok: true, date: d, kcal_actives: num(b.kcal_actives), pas: num(b.pas), poids: kg });
     }
     return json({ erreur: "route inconnue" }, 404);
   } catch (e) { return json({ erreur: String(e) }, 500); }

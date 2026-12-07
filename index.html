@@ -145,8 +145,8 @@ td input{min-height:36px;padding:6px 10px}
 <form id="fpf" class="filters" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><label>Poids (kg)<input id="fpk" type="number" step="0.1" min="30" max="200" required></label><button class="btn">Enregistrer</button></form></div>
 <div class="card" style="padding:18px;margin-bottom:16px"><h3>Sport des 7 derniers jours</h3><div id="fsport"><p class="muted">Rien encore.</p></div></div>
 <div class="card" style="padding:18px"><h3>Connexions</h3>
-<p><b>Strava</b> : <span id="fstr">non connecté</span></p><p style="margin:8px 0 14px"><button class="btn" id="fstrc" type="button">Connecter Strava</button> <button class="btn ghost" id="fstrs" type="button">Synchroniser</button></p>
-<p><b>Apple Santé / Apple Watch</b> : via un raccourci iPhone qui envoie chaque soir tes calories, pas et entraînements.</p>
+<p hidden><span id="fstr"></span><button id="fstrc" type="button"></button><button id="fstrs" type="button"></button></p>
+<p><b>Apple Santé, Apple Watch et Strava</b> : un raccourci iPhone envoie chaque soir tes calories actives, tes pas et ton poids. Tes séances Strava y sont comprises si Strava est relié à Santé (Strava → Réglages → Applications, services et appareils → Santé).</p>
 <p style="margin:8px 0"><button class="btn" id="fsk" type="button">Créer ma clé Santé</button></p><div id="fskout" class="muted"></div>
 </div></div></div></section>
 </main>
@@ -341,7 +341,13 @@ $$('#fjlist').addEventListener('click',async e=>{const i=e.target.dataset.del;if
 $$('#fstrc').addEventListener('click',async()=>{const r=await fn('strava-start');if(r.url)location.href=r.url;else alertMsg(r.erreur)});
 $$('#fstrs').addEventListener('click',async()=>{$$('#fstr').textContent='synchronisation…';const r=await fn('strava-sync');if(!r.ok)$$('#fstr').textContent=r.raison||r.erreur||'erreur';render()});
 $$('#fsk').addEventListener('click',async()=>{const r=await fn('sante-cle');if(!r.cle){$$('#fskout').textContent=r.erreur||'erreur';return}
- $$('#fskout').innerHTML=`<p style="margin:8px 0">Clé créée. Elle ne s'affiche qu'une fois : copie-la dans le raccourci (une nouvelle clé remplace l'ancienne).</p><p><b>Adresse :</b> <code style="word-break:break-all">${esc(r.url)}</code></p><p><b>Clé :</b> <code style="word-break:break-all">${esc(r.cle)}</code></p><p><button class="btn ghost" type="button" id="fskc">Copier la clé</button></p>`;
+ $$('#fskout').innerHTML=`<p style="margin:8px 0">Clé créée. Elle ne s'affiche qu'une fois : copie-la dans le raccourci (une nouvelle clé remplace l'ancienne).</p><p><b>Adresse :</b> <code style="word-break:break-all">${esc(r.url)}</code></p><p><b>Clé :</b> <code style="word-break:break-all">${esc(r.cle)}</code></p><p><button class="btn ghost" type="button" id="fskc">Copier la clé</button></p><details open style="margin-top:10px"><summary><b>Créer le raccourci (5 min, une seule fois)</b></summary><ol style="margin:8px 0 0 18px;line-height:1.5">
+<li>Ouvre l'app <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b> : 21:30, Quotidien, <b>Exécuter immédiatement</b> → Suivant → <b>Nouveau raccourci vide</b>.</li>
+<li>Ajoute l'action <b>Rechercher des échantillons de santé</b> : type <b>Énergie active</b>, filtre « Date de début est aujourd'hui », <b>Grouper par Jour</b>.</li>
+<li>Ajoute la même action avec le type <b>Nombre de pas</b> (même filtre, Grouper par Jour).</li>
+<li>Ajoute-la une 3e fois avec le type <b>Poids</b> : trier par Date de début, le plus récent d'abord, limite 1.</li>
+<li>Ajoute <b>Obtenir le contenu de l'URL</b> : colle l'adresse ci-dessus. Touche ▸ : Méthode <b>POST</b>. En-têtes : clé <code>x-cle</code>, valeur = ta clé. Corps de la requête <b>JSON</b> : <code>kcal_actives</code> = résultat de l'étape 2, <code>pas</code> = étape 3, <code>poids</code> = étape 4 (touche le champ puis « Sélectionner une variable »).</li>
+<li>Touche ▶ pour tester et autorise l'accès à Santé. Reviens ici : la ligne du jour apparaît dans « Sport des 7 derniers jours ».</li></ol></details>`;
  $$('#fskc').onclick=()=>navigator.clipboard.writeText(r.cle)});
 function alertMsg(m){$$('#fskout').textContent=m||'erreur'}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';location.hash='forme';setTimeout(()=>{$$('#fstr').textContent=ok?'connecté':'échec de connexion, réessaie'},300)}if(location.hash==='#forme')render()});
