@@ -104,7 +104,7 @@ td input{min-height:36px;padding:6px 10px}
 <circle cx="98" cy="76" r="4" fill="#4a9a52"/><circle cx="104" cy="96" r="3.5" fill="#4a9a52"/><circle cx="66" cy="94" r="3" fill="#e0573f"/><path d="M40 80c20-14 90-14 110 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/></svg></div>
 <nav><a href="#aujourdhui" data-n="aujourdhui">Aujourd'hui</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a></nav></header>
 <main>
-<section data-v="aujourdhui"><div class="grid"><div id="today"></div>
+<section data-v="aujourdhui"><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
 <div class="box"><h3>Déjà cuisiné récemment</h3><div id="hist" class="muted"></div></div></div></div></section>
 
@@ -119,6 +119,7 @@ td input{min-height:36px;padding:6px 10px}
 <section data-v="courses"><h2 style="font-size:28px;margin-bottom:14px">Liste de courses</h2>
 <form id="cf" style="display:flex;gap:10px"><input id="ci" placeholder="Ajouter un article (ex. lait demi-écrémé 1 L)"><button class="pri" type="submit">Ajouter</button></form>
 <ul class="cl" id="clist"></ul><div class="btns"><button id="ccopy">Copier la liste</button><button id="cclear">Retirer les articles cochés</button></div>
+<div class="box" style="margin:18px 0"><h3>Historique des prix Leclerc</h3><p class="muted">Relevé à chaque panier du vendredi. ↓ = moins cher que la fois précédente.</p><div id="prixh"></div></div>
 <p class="note">Pour le Drive : dis à Claude « remplis mon panier Leclerc ». Il reprend cette liste, compare les prix et remplit le panier. Toi, tu choisis le créneau et tu valides.</p>
 <h2 style="font-size:24px;margin:28px 0 6px">Comparatif du dernier panier</h2><p class="muted" id="cmpmeta">Aucun panier comparé pour l'instant.</p><table class="stack"><thead><tr><th>Besoin</th><th>Choisi</th><th>Prix</th><th>Nutri-Score</th><th>Avis</th><th>Autres options</th></tr></thead><tbody id="cmp"></tbody></table></section>
 <section data-v="forme"><h2 style="font-size:28px;margin-bottom:14px">Forme : macros et sport</h2>
@@ -135,6 +136,10 @@ td input{min-height:36px;padding:6px 10px}
 <label>Lipides / 100 g<input id="fjl" type="number" step="0.1" min="0"></label>
 <button class="btn">Ajouter</button></form><p class="muted" id="fjst" style="margin-top:8px"></p><div id="fjlist"></div></div>
 </div><div>
+<div class="card" style="padding:18px;margin-bottom:16px"><h3>Budget repas du mois</h3><div id="fbud"></div>
+<form id="fbf" class="filters" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px"><label>Type<select id="fbt"><option value="ubereats">Uber Eats</option><option value="courses">Courses</option><option value="autre">Autre resto</option></select></label><label>Montant (€)<input id="fbm" type="number" step="0.01" min="0" required></label><button class="btn">Ajouter</button></form></div>
+<div class="card" style="padding:18px;margin-bottom:16px"><h3>Mon poids</h3><div id="fpo"></div>
+<form id="fpf" class="filters" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><label>Poids (kg)<input id="fpk" type="number" step="0.1" min="30" max="200" required></label><button class="btn">Enregistrer</button></form></div>
 <div class="card" style="padding:18px;margin-bottom:16px"><h3>Sport des 7 derniers jours</h3><div id="fsport"><p class="muted">Rien encore.</p></div></div>
 <div class="card" style="padding:18px"><h3>Connexions</h3>
 <p><b>Strava</b> : <span id="fstr">non connecté</span></p><p style="margin:8px 0 14px"><button class="btn" id="fstrc" type="button">Connecter Strava</button> <button class="btn ghost" id="fstrs" type="button">Synchroniser</button></p>
@@ -149,7 +154,7 @@ td input{min-height:36px;padding:6px 10px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-{
+// (portée globale : les onglets Forme et extras partagent ces variables)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -173,18 +178,21 @@ function analyse(r){const items=usable();const have=[],miss=[],used=new Map();
  const recent=hist.slice(0,7).some(h=>h.id===r.id);
  let score=[...used.values()].reduce((s,x)=>s+weight(x),0)-1.5*miss.length+(miss.length?0:3)-(recent?20:0);
  return{have,miss,used:[...used.values()],score}}
-function ranked(){return recs.filter(r=>!r.c||r.c==='plat').map(r=>({r,a:analyse(r)})).sort((x,y)=>y.a.score-x.a.score||(x.r.m||0)-(y.r.m||0))}
+let NOTES={},BATCH=1;function ranked(){return recs.filter(r=>(!r.c||r.c==='plat')&&NOTES[r.id]!==-1).map(r=>({r,a:analyse(r)})).sort((x,y)=>(y.a.score+(NOTES[y.r.id]||0)*2)-(x.a.score+(NOTES[x.r.id]||0)*2)||(x.r.m||0)-(y.r.m||0))}
+const scaleQ=q=>BATCH===1?q:String(q||'').replace(/\d+(?:[.,]\d+)?/g,n=>{const v=parseFloat(n.replace(',','.'))*BATCH;return String(Math.round(v*10)/10).replace('.',',')});
+function rateHTML(r){const n=NOTES[r.id]||0;return`<span style="display:inline-flex;gap:6px;margin:0 0 8px"><button type="button" class="btn" style="min-height:34px;padding:4px 12px;${n===1?'background:#4a9a52;color:#fff':''}" data-note="1" data-rid="${esc(r.id)}" title="J'aime">👍</button><button type="button" class="btn" style="min-height:34px;padding:4px 12px;${n===-1?'background:#e0533d;color:#fff':''}" data-note="-1" data-rid="${esc(r.id)}" title="Je n'aime pas">👎</button><button type="button" class="btn" style="min-height:34px;padding:4px 12px;${BATCH>1?'background:#f4b400':''}" data-batch="1">${BATCH>1?'Batch ×'+BATCH+' (quantités)':'Batch ×3'}</button></span>`}
 let MAC={};function macHTML(r){const m=MAC[r.id];if(!m)return'';return`<p class="muted" style="margin:4px 0 8px">Par portion (estimé) : <b>${m[0]} kcal</b> · protéines ${m[1]} g · glucides ${m[2]} g · lipides ${m[3]} g <button type="button" class="btn" style="min-height:32px;padding:5px 12px;margin-left:6px" data-mange="${esc(r.id)}" data-nom="${esc(r.t)}">Je mange ça</button></p>`}
 function ficheHTML(r,a,extra){const why=a.used.length?'Utilise : '+a.used.sort((x,y)=>(left(x.peremption)??99)-(left(y.peremption)??99)).map(x=>{const n=left(x.peremption);return esc(x.nom)+(n!==null&&n<=3?' ('+(n===0?"périme aujourd'hui":n===1?'périme demain':'périme dans '+n+' j')+')':'')}).join(', '):'';
  return`${extra||''}<div>${(r.a||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${r.m?`<span class="tag">${esc(r.m)} min</span>`:''}${r.n?`<span class="tag">★ ${esc(r.n)}/5${r.v?' · '+esc(r.v)+' avis':''}</span>`:''}${r.s?`<span class="tag">${esc(r.s)}</span>`:''}</div>
- <h2>${esc(r.t)}</h2>${macHTML(r)}${why?`<p class="why">${why}</p>`:''}${a.miss.length?`<p class="muted">Il te manque ${a.miss.length} ingrédient${a.miss.length>1?'s':''}.</p>`:''}
- <div class="cols"><div><h3>Ingrédients</h3><ul class="ing">${[...a.have,...a.miss].map(([n,q,c])=>`<li><span class="${c}">${esc(n)}</span><span class="q">${esc(q)}</span></li>`).join('')}</ul></div>
+ <h2>${esc(r.t)}</h2>${rateHTML(r)}${macHTML(r)}${why?`<p class="why">${why}</p>`:''}${a.miss.length?`<p class="muted">Il te manque ${a.miss.length} ingrédient${a.miss.length>1?'s':''}.</p>`:''}
+ <div class="cols"><div><h3>Ingrédients</h3><ul class="ing">${[...a.have,...a.miss].map(([n,q,c])=>`<li><span class="${c}">${esc(n)}</span><span class="q">${esc(scaleQ(q))}</span></li>`).join('')}</ul></div>
  <div><h3>Étapes</h3>${steps(r)}</div></div>`}
 function steps(r){const st=r.e||(claudeMenu&&claudeMenu.id===r.id&&claudeMenu.resume)||null;const link=/^https:\/\//.test(r.u||'')?`<p><a class="btn" href="${esc(r.u)}" target="_blank" rel="noopener">Voir la recette complète${r.s?' sur '+esc(r.s):''}</a></p>`:'';return(st?`<ol class="steps">${st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<p class="muted">Les étapes détaillées sont sur la recette d\'origine. Le jour où elle est au menu, Claude t\'en fait le résumé ici.</p>')+link}
 function renderToday(){const el=$('#today');if(!recs.length){el.innerHTML='<div class="fiche"><h2>Les recettes arrivent</h2><p>La base de recettes est en cours de remplissage. En attendant, ajoute ce que tu as dans <a href="#frigo">ton frigo</a>.</p></div>';return}
  const list=ranked();let pick=null,label="Menu du jour";
  if(claudeMenu&&claudeMenu.date===today()&&alt===0){const r=recs.find(x=>x.id===claudeMenu.id);if(r){pick={r,a:analyse(r)};label='Choisi par Claude ce matin'}}
  if(!pick)pick=list[alt%list.length];
+ if(new Date().getDay()===0&&!window._batchInit){window._batchInit=1;BATCH=3}if(new Date().getDay()===0)label+=' · dimanche batch cooking : 3 portions, 2 à garder pour la semaine';
  const note=claudeMenu&&claudeMenu.date===today()&&claudeMenu.note&&alt===0?`<p class="note">${esc(claudeMenu.note)}</p>`:'';
  el.innerHTML=`<div class="fiche">${ficheHTML(pick.r,pick.a,`<p class="muted">${esc(label)}${inv.length?'':' · ton frigo est vide, voici une idée simple'}</p>`)}${note}
  <div class="btns"><button class="pri" id="cook">J'ai cuisiné ça</button><button id="other">Autre idée</button>${pick.a.miss.length?'<button id="tobuy">Manquants → courses</button>':''}</div><div id="cookp"></div></div>`;
@@ -206,7 +214,7 @@ function renderRecs(){const q=words($('#rq').value),ap=$('#ra').value,t=+$('#rt'
  $('#rcount').textContent=`${an.length} recette${an.length>1?'s':''}`+(recs.length?'':' · la base est en cours de remplissage');
  $('#rlist').innerHTML=an.slice(0,shown).map(({r,a})=>`<button class="rc" data-r="${esc(r.id)}"><b>${esc(r.t)}</b><span class="muted">${esc((r.a||[]).join(', '))}${r.m?' · '+esc(r.m)+' min':''}${r.n?' · ★ '+esc(r.n):''}</span><span class="muted">${a.miss.length?'Manque '+a.miss.length:'✓ Tout est là'}</span></button>`).join('');
  $('#rmore').style.display=an.length>shown?'':'none'}
-function openRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const a=analyse(r);
+function openRec(id){window.lastRecId=id;const r=recs.find(x=>x.id===id);if(!r)return;const a=analyse(r);
  $('#mbody').innerHTML=`<button class="x" id="mx" aria-label="Fermer">Fermer</button>${ficheHTML(r,a)}<div class="btns">${a.miss.length?'<button class="pri" id="mbuy">Manquants → courses</button>':''}<button id="mtoday">Je fais ça aujourd'hui</button></div>`;
  $('#modal').classList.add('on');$('#mx').onclick=closeM;
  if($('#mbuy'))$('#mbuy').onclick=()=>addCourses(a.miss.map(([n,q])=>n+(q?' ('+q+')':'')));
@@ -282,6 +290,7 @@ function start(){db=mkDb();
  db.collection('inventaire').onSnapshot(s=>{ok(s);inv=s.docs.map(d=>({id:d.id,...d.data()}));all()},err);
  db.collection('recettes').onSnapshot(s=>{ok(s);recs=s.docs.flatMap(d=>(d.data().r||[]));all()},err);
  db.collection('macros').onSnapshot(s=>{MAC=Object.assign({},...s.docs.map(d=>d.data().m||{}));all()},err);
+ db.doc('gouts/plats').onSnapshot(s=>{NOTES=s.exists?(s.data().v||{}):{};renderToday()},err);
  db.doc('courses/liste').onSnapshot(s=>{courses=s.exists?(s.data().articles||[]).map(a=>({...a})):[];renderCourses()},err);
  db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];renderToday();renderSide()},err);
  db.doc('comparatifs/dernier').onSnapshot(s=>{if(s.exists)renderCmp(s.data())},err);
@@ -296,7 +305,7 @@ $('#lsu').onclick=async()=>{const em=$('#le').value.trim(),pw=$('#lp').value;if(
  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
  const {data}=await sb.auth.getSession();if(!data.session){showLogin();return}start()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
+
 </script><script>
 (()=>{const $$=s=>document.querySelector(s);const today=()=>new Date().toLocaleDateString('sv-SE');const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const POIDS=64,PROT=Math.round(POIDS*1.8),BASE=1900;
@@ -335,6 +344,48 @@ window.renderForme=render;
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-mange]');if(!b)return;const m=MAC[b.dataset.mange];if(!m||!sb)return;const j=(await getDoc('journal',today()))||{items:[]};j.items.push({nom:b.dataset.nom+' (estimé)',q:1,kcal:m[0],p:m[1],g:m[2],l:m[3],h:new Date().toISOString()});await setDoc('journal',today(),j);b.textContent='Ajouté à Forme ✓';b.disabled=true});
 setInterval(()=>{if(location.hash==='#forme'&&!document.hidden)render()},60000);
 if(location.hash.startsWith('#strava=')){const ok=location.hash==='#strava=ok';history.replaceState(null,'','#forme');setTimeout(()=>{route&&route();render()},1500)}
+})();
+</script>
+<script>
+(()=>{const $$=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const jour=()=>new Date().toLocaleDateString('sv-SE');
+const getDoc=async(c,i)=>{if(!sb)return null;const {data}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();return data?data.data:null};
+const setDoc=async(c,i,d)=>{const {error}=await sb.from('docs').upsert({coll:c,id:i,data:d,updated_at:new Date().toISOString()},{onConflict:'owner,coll,id'});if(error)throw error};
+const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+// notes + batch (clics dans les fiches)
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-note],[data-batch]');if(!b)return;
+ if(b.dataset.batch){BATCH=BATCH>1?1:3;renderToday();if(window.lastRecId&&$$('#modal').classList.contains('on'))openRec(window.lastRecId);return}
+ const id=b.dataset.rid,v=+b.dataset.note;NOTES={...NOTES};if(NOTES[id]===v)delete NOTES[id];else NOTES[id]=v;await setDoc('gouts','plats',{v:NOTES});
+ if(v===-1&&NOTES[id]===-1&&!e.target.closest('#modal')){alt++}renderToday()});
+// alerte péremption
+async function alerte(){const el=$$('#alerte');if(!el||typeof inv==='undefined')return;const ex=inv.filter(x=>{const n=left(x.peremption);return n!==null&&n<=1});
+ el.innerHTML=ex.length?`<div class="note" style="margin-bottom:16px;border-left:5px solid #e0533d">⏰ <b>À manger vite :</b> ${ex.map(x=>{const n=left(x.peremption);return esc(x.nom)+' ('+(n<0?'périmé':n===0?"aujourd'hui":'demain')+')'}).join(', ')}${'Notification' in window&&Notification.permission==='default'?' <button class="btn" id="alon" style="min-height:32px;padding:4px 12px;margin-left:6px">Activer les alertes</button>':''}</div>`:'';
+ if(navigator.setAppBadge){ex.length?navigator.setAppBadge(ex.length).catch(()=>{}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}
+ const k='mr-notif-'+jour();if(ex.length&&'Notification' in window&&Notification.permission==='granted'&&!localStorage.getItem(k)){localStorage.setItem(k,'1');
+  const reg=await navigator.serviceWorker?.getRegistration();const body=ex.map(x=>x.nom).join(', ');try{reg?reg.showNotification('Mes repas : à manger vite',{body,icon:'icon-192.png'}):new Notification('Mes repas : à manger vite',{body})}catch{}}
+ const on=$$('#alon');if(on)on.onclick=async()=>{await Notification.requestPermission();alerte()}}
+setInterval(alerte,5000);
+// budget
+async function budget(){if(!sb||!$$('#fbud'))return;const m=jour().slice(0,7);const b=(await getDoc('budget',m))||{depenses:[]};const s=t=>b.depenses.filter(x=>x.type===t).reduce((a,x)=>a+x.montant,0);
+ const ue=s('ubereats'),co=s('courses'),au=s('autre'),pc=Math.min(100,Math.round(ue/60*100));
+ $$('#fbud').innerHTML=`<div style="display:flex;justify-content:space-between"><span>Uber Eats</span><b>${eur(ue)} / 60,00 €</b></div><div style="height:10px;border-radius:6px;background:#f1e4dc;overflow:hidden;margin:4px 0 10px"><div style="height:100%;width:${pc}%;background:${ue>60?'#e0533d':'#4a9a52'}"></div></div>
+ <p>Courses : <b>${eur(co)}</b>${au?` · autres restos : <b>${eur(au)}</b>`:''} · total repas : <b>${eur(ue+co+au)}</b></p>${b.depenses.length?`<details style="margin-top:6px"><summary class="muted">Détail (${b.depenses.length})</summary><ul>${b.depenses.map((x,i)=>`<li>${new Date(x.d).toLocaleDateString('fr-FR')} · ${x.type==='ubereats'?'Uber Eats':x.type==='courses'?'Courses':'Resto'} · ${eur(x.montant)}${x.note?' · '+esc(x.note):''} <a href="#forme" data-bdel="${i}" style="color:#e0533d">✕</a></li>`).join('')}</ul></details>`:''}`;
+ $$('#fbud').onclick=async e=>{const i=e.target.dataset.bdel;if(i==null)return;e.preventDefault();b.depenses.splice(+i,1);await setDoc('budget',m,b);budget()}}
+$$('#fbf').addEventListener('submit',async e=>{e.preventDefault();const m=jour().slice(0,7);const b=(await getDoc('budget',m))||{depenses:[]};b.depenses.push({d:jour(),type:$$('#fbt').value,montant:+$$('#fbm').value});await setDoc('budget',m,b);e.target.reset();budget()});
+// poids
+async function poids(){if(!sb||!$$('#fpo'))return;const p=(await getDoc('poids','serie'))||{liste:[]};const L=p.liste.slice(-60);
+ if(!L.length){$$('#fpo').innerHTML='<p class="muted">Aucune pesée. Le raccourci Santé peut aussi l\'envoyer.</p>';return}
+ const W=320,H=110,mn=Math.min(...L.map(x=>x.kg))-0.5,mx=Math.max(...L.map(x=>x.kg))+0.5,X=i=>L.length<2?W/2:i*(W-20)/(L.length-1)+10,Y=v=>H-10-(v-mn)/(mx-mn)*(H-20);
+ const last=L[L.length-1],first=L[0],dif=Math.round((last.kg-first.kg)*10)/10;
+ $$('#fpo').innerHTML=`<p><b>${String(last.kg).replace('.',',')} kg</b> le ${new Date(last.d).toLocaleDateString('fr-FR')} <span class="muted">(${dif>0?'+':''}${String(dif).replace('.',',')} kg depuis le ${new Date(first.d).toLocaleDateString('fr-FR')})</span></p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:6px"><polyline fill="none" stroke="#e0533d" stroke-width="2.5" points="${L.map((x,i)=>X(i)+','+Y(x.kg)).join(' ')}"/>${L.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.kg)}" r="3" fill="#e0533d"/>`).join('')}</svg>`}
+$$('#fpf').addEventListener('submit',async e=>{e.preventDefault();const p=(await getDoc('poids','serie'))||{liste:[]};const d=jour();p.liste=p.liste.filter(x=>x.d!==d);p.liste.push({d,kg:+$$('#fpk').value});p.liste.sort((a,b)=>a.d<b.d?-1:1);await setDoc('poids','serie',p);e.target.reset();poids()});
+// historique des prix
+async function prix(){if(!sb||!$$('#prixh'))return;const h=(await getDoc('prix','historique'))||{produits:{}};const P=Object.entries(h.produits||{});
+ if(!P.length){$$('#prixh').innerHTML='<p class="muted">Rien encore : le premier relevé se fera au prochain panier du vendredi.</p>';return}
+ $$('#prixh').innerHTML='<ul class="cl">'+P.sort((a,b)=>a[0].localeCompare(b[0])).map(([n,l])=>{const c=l[l.length-1],pr=l.length>1?l[l.length-2]:null,dl=pr?c.prix-pr.prix:0;
+  return `<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)}</span><span><b>${eur(c.prix)}</b>${c.unite?' <span class="muted">'+esc(c.unite)+'</span>':''}${pr?` <span style="color:${dl<0?'#4a9a52':dl>0?'#e0533d':'#888'}">${dl<0?'↓':dl>0?'↑':'='} ${dl?eur(Math.abs(dl)):''}</span>`:''} <span class="muted">min ${eur(Math.min(...l.map(x=>x.prix)))}</span></span></li>`}).join('')+'</ul>'}
+const tout=()=>{budget();poids();prix();alerte()};
+addEventListener('hashchange',()=>{if(['#forme','#courses'].includes(location.hash))tout()});
+const wait=setInterval(()=>{if(sb){clearInterval(wait);setTimeout(tout,1500)}},500);
 })();
 </script>
 </body></html>
