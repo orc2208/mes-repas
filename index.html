@@ -121,6 +121,7 @@ td input{min-height:36px;padding:6px 10px}
 <form id="cf" style="display:flex;gap:10px"><input id="ci" placeholder="Ajouter un article (ex. PQ, dentifrice, riz 1 kg)"><button class="pri" type="submit">Ajouter</button></form>
 <div id="horsrepas" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><span class="muted" style="align-self:center">Maison et hygiène :</span></div>
 <ul class="cl" id="clist"></ul><div class="btns"><button id="ccopy">Copier la liste</button><button id="cclear">Retirer les articles cochés</button></div>
+<div class="box" style="margin:18px 0"><h3>Comparatif entre enseignes</h3><p class="muted" id="ensmeta">Fait chaque vendredi sur le panier de la semaine, avec les drives proches de Seclin.</p><div id="ens"></div></div>
 <div class="box" style="margin:18px 0"><h3>Historique des prix Leclerc</h3><p class="muted">Relevé à chaque panier du vendredi. ↓ = moins cher que la fois précédente.</p><div id="prixh"></div></div>
 <p class="note">Tout ce qui est sur cette liste, y compris maison et hygiène, part dans le panier Leclerc du vendredi avec le même comparatif prix, Nutri-Score et avis. Pour le Drive : dis à Claude « remplis mon panier Leclerc ». Il reprend cette liste, compare les prix et remplit le panier. Toi, tu choisis le créneau et tu valides.</p>
 <h2 style="font-size:24px;margin:28px 0 6px">Comparatif du dernier panier</h2><p class="muted" id="cmpmeta">Aucun panier comparé pour l'instant.</p><table class="stack"><thead><tr><th>Besoin</th><th>Choisi</th><th>Prix</th><th>Nutri-Score</th><th>Avis</th><th>Autres options</th></tr></thead><tbody id="cmp"></tbody></table></section>
@@ -418,6 +419,17 @@ $$('#horsrepas').insertAdjacentHTML('beforeend',HR.map(x=>`<button type="button"
 $$('#horsrepas').addEventListener('click',e=>{const b=e.target.closest('[data-hr]');if(b)addCourses([b.dataset.hr])});
 addEventListener('hashchange',()=>{if(location.hash==='#frigo')placard()});
 const w=setInterval(()=>{if(sb){clearInterval(w);setTimeout(placard,1500)}},500);
+})();
+</script>
+<script>
+(()=>{const $$=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const eur=n=>n==null?'—':(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+async function ens(){if(!sb||!$$('#ens'))return;const {data}=await sb.from('docs').select('data').eq('coll','comparatifs').eq('id','enseignes').maybeSingle();const d=data&&data.data;
+ if(!d||!(d.enseignes||[]).length){$$('#ens').innerHTML='<p class="muted">Premier comparatif vendredi soir.</p>';return}
+ const E=d.enseignes.slice().sort((a,b)=>(a.total??1e9)-(b.total??1e9));const ref=E.find(e=>/leclerc/i.test(e.nom));
+ $$('#ensmeta').textContent=`Panier du ${new Date(d.date).toLocaleDateString('fr-FR')} · ${(d.panier||[]).length} articles comparables · prix relevés sur les sites drive`;
+ $$('#ens').innerHTML='<ul class="cl">'+E.map((e,i)=>{const dif=ref&&e!==ref&&e.total!=null?e.total-ref.total:null;return `<li style="display:flex;justify-content:space-between;gap:8px"><span>${i===0?'🏆 ':''}<b>${esc(e.nom)}</b> <span class="muted">${esc(e.magasin||'')}</span>${e.manquants?` <span class="muted">· ${e.manquants} introuvable${e.manquants>1?'s':''}</span>`:''}</span><span><b>${eur(e.total)}</b>${dif!=null?` <span style="color:${dif<0?'#4a9a52':'#e0533d'}">${dif<0?'−':'+'}${eur(Math.abs(dif))}</span>`:''}</span></li>`}).join('')+'</ul>'+
+ `<details style="margin-top:8px"><summary class="muted">Détail par produit</summary><div style="overflow-x:auto"><table class="stack"><thead><tr><th>Produit</th>${E.map(e=>`<th>${esc(e.nom)}</th>`).join('')}</tr></thead><tbody>${(d.panier||[]).map(b=>{const P=E.map(e=>((e.lignes||[]).find(l=>l.besoin===b)||{}).prix);const mn=Math.min(...P.filter(x=>x!=null));return `<tr><td>${esc(b)}</td>${P.map(x=>`<td style="${x===mn?'color:#4a9a52;font-weight:700':''}">${eur(x)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></details>`+(d.note?`<p class="note" style="margin-top:8px">${esc(d.note)}</p>`:'')}
+addEventListener('hashchange',()=>{if(location.hash==='#courses')ens()});const w=setInterval(()=>{if(sb){clearInterval(w);setTimeout(ens,1500)}},500);
 })();
 </script>
 </body></html>
