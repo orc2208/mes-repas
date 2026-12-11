@@ -193,9 +193,10 @@ function ficheHTML(r,a,extra){const why=a.used.length?'Utilise : '+a.used.sort((
 function timerHTML(r){const st=(r.e||(claudeMenu&&claudeMenu.id===r.id&&claudeMenu.resume)||[]).join(' ');const t=(st.match(/(\d{2,3})\s*°/)||[])[1];const af=(r.a||[]).includes('airfryer');const mins=+(st.match(/(\d{1,3})\s*min/)||[])[1]||(+r.m||10);
  return`<div class="box" style="margin-top:14px"><h3>Minuteur</h3>${af||t?`<p class="muted">${af?'Airfryer':'Cuisson'}${t?` : <b>${t} °C</b>`:' : température sur la recette d\'origine'}</p>`:''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="number" min="1" max="300" value="${mins}" class="tmin" style="width:80px" aria-label="Minutes"> min <button type="button" class="btn pri" data-tgo="1">Démarrer</button><button type="button" class="btn" data-tstop="1">Arrêter</button><b class="tshow" style="font-size:24px;margin-left:6px"></b></div></div>`}
 function steps(r){const st=r.e||(claudeMenu&&claudeMenu.id===r.id&&claudeMenu.resume)||null;const link=/^https:\/\//.test(r.u||'')?`<p><a class="btn" href="${esc(r.u)}" target="_blank" rel="noopener">Voir la recette complète${r.s?' sur '+esc(r.s):''}</a></p>`:'';return(st?`<ol class="steps">${st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<p class="muted">Les étapes détaillées sont sur la recette d\'origine. Le jour où elle est au menu, Claude t\'en fait le résumé ici.</p>')+link}
+let menuJour=null,menuSem=null;function pickMenu(){const t=today();const j=menuSem&&(menuSem.jours||[]).find(x=>x.d===t);claudeMenu=menuJour&&menuJour.date===t?menuJour:j?{date:t,id:j.id,note:j.note||''}:null;renderToday()}
 function renderToday(){const el=$('#today');if(!recs.length){el.innerHTML='<div class="fiche"><h2>Les recettes arrivent</h2><p>La base de recettes est en cours de remplissage. En attendant, ajoute ce que tu as dans <a href="#frigo">ton frigo</a>.</p></div>';return}
  const list=ranked();let pick=null,label="Menu du jour";
- if(claudeMenu&&claudeMenu.date===today()&&alt===0){const r=recs.find(x=>x.id===claudeMenu.id);if(r){pick={r,a:analyse(r)};label='Choisi par Claude ce matin'}}
+ if(claudeMenu&&claudeMenu.date===today()&&alt===0){const r=recs.find(x=>x.id===claudeMenu.id);if(r){pick={r,a:analyse(r)};label='Au menu de la semaine'}}
  if(!pick)pick=list[alt%list.length];
  if(new Date().getDay()===0&&!window._batchInit){window._batchInit=1;BATCH=3}if(new Date().getDay()===0)label+=' · dimanche batch cooking : 3 portions, 2 à garder pour la semaine';
  const note=claudeMenu&&claudeMenu.date===today()&&claudeMenu.note&&alt===0?`<p class="note">${esc(claudeMenu.note)}</p>`:'';
@@ -299,7 +300,8 @@ function start(){db=mkDb();
  db.doc('courses/liste').onSnapshot(s=>{courses=s.exists?(s.data().articles||[]).map(a=>({...a})):[];renderCourses()},err);
  db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];renderToday();renderSide()},err);
  db.doc('comparatifs/dernier').onSnapshot(s=>{if(s.exists)renderCmp(s.data())},err);
- db.doc('menu/aujourdhui').onSnapshot(s=>{claudeMenu=s.exists?s.data():null;renderToday()},err)}
+ db.doc('menu/aujourdhui').onSnapshot(s=>{menuJour=s.exists?s.data():null;pickMenu()},err);
+ db.doc('menu/semaine').onSnapshot(s=>{menuSem=s.exists?s.data():null;pickMenu()},err)}
 function showLogin(){clearTimeout(timer);$('#login').classList.add('on');$('#sub').textContent='Connecte-toi pour retrouver ta cuisine.'}
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lst').textContent='Connexion…';const {error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
  if(error){$('#lst').textContent='Connexion refusée. Vérifie ton e-mail et ton mot de passe. Si tu viens de créer ton compte, demande à Claude de l\'activer.';return}$('#login').classList.remove('on');start()};
