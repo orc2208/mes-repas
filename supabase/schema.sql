@@ -9,5 +9,6 @@ create policy docs_owner on public.docs for all using (owner = auth.uid()) with 
 
 -- Secrets (jetons Strava, clé Santé) : aucune politique => illisible depuis l'appli, seulement par la fonction serveur
 create table if not exists public.secrets(
-  owner uuid primary key, strava jsonb, oauth_state text, sante_key_hash text, updated_at timestamptz default now());
+  owner uuid primary key, strava jsonb, oauth_state text, sante_key_hash text, anthropic_key text, updated_at timestamptz default now());
+alter table public.secrets add column if not exists anthropic_key text;
 alter table public.secrets enable row level security;

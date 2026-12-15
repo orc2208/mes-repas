@@ -28,7 +28,7 @@ header p{margin:6px 0 16px;opacity:.92;font-size:15px}
 .steam path{stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;opacity:.7;animation:rise 3.2s ease-in-out infinite}
 .steam path:nth-child(2){animation-delay:.8s}.steam path:nth-child(3){animation-delay:1.6s}
 @keyframes rise{0%{transform:translateY(6px);opacity:0}40%{opacity:.75}100%{transform:translateY(-10px);opacity:0}}
-nav{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding-bottom:14px}@media(max-width:700px){nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;overflow:visible}nav a{padding:8px 0!important;justify-content:center;font-size:11.5px;letter-spacing:-.2px;min-height:40px!important;text-align:center;line-height:1.1}}
+nav{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding-bottom:14px}@media(max-width:700px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;overflow:visible}nav a{padding:8px 0!important;justify-content:center;font-size:11.5px;letter-spacing:-.2px;min-height:40px!important;text-align:center;line-height:1.1}}
 nav a{flex:none;color:#fff;text-decoration:none;padding:11px 18px;border-radius:99px;font-weight:600;background:rgb(255 255 255/.12);min-height:44px;display:flex;align-items:center;transition:background .2s}
 nav a:hover{background:rgb(255 255 255/.22)}
 nav a.on{background:#fff;color:var(--tom)}
@@ -96,13 +96,18 @@ td input{min-height:36px;padding:6px 10px}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast,nav a,.rc,button{transition:none}.steam path{animation:none}}
 @media(max-width:600px){.pan{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.chat{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}.bul{max-width:88%;padding:11px 15px;border-radius:18px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bul.u{align-self:flex-end;background:var(--tom);color:#fff;border-bottom-right-radius:6px}.bul.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bul.a a{color:var(--tom2)}.bul.att{color:var(--mut);font-style:italic}#aform{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+#aq{flex:1;min-height:48px;max-height:160px;resize:none;font:inherit;font-size:16px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.sugg button{min-height:36px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header><div class="hd"><div><h1>Mes repas</h1><p id="sub">Chargement de ta cuisine…</p></div>
 <svg class="pan" viewBox="0 0 200 140" aria-hidden="true"><g class="steam"><path d="M70 48c-6-8 6-14 0-24"/><path d="M95 44c-6-8 6-14 0-24"/><path d="M120 48c-6-8 6-14 0-24"/></g>
 <rect x="150" y="84" width="48" height="12" rx="6" fill="#3a2a24"/><ellipse cx="95" cy="92" rx="66" ry="30" fill="#2b2220"/><ellipse cx="95" cy="86" rx="62" ry="24" fill="#41332e"/><ellipse cx="95" cy="86" rx="54" ry="19" fill="#4f3e37"/>
 <ellipse cx="78" cy="84" rx="16" ry="11" fill="#fff8ec"/><circle cx="80" cy="84" r="6" fill="#f4b400"/><ellipse cx="112" cy="88" rx="15" ry="10" fill="#fff8ec"/><circle cx="113" cy="88" r="5.5" fill="#f4b400"/>
 <circle cx="98" cy="76" r="4" fill="#4a9a52"/><circle cx="104" cy="96" r="3.5" fill="#4a9a52"/><circle cx="66" cy="94" r="3" fill="#e0573f"/><path d="M40 80c20-14 90-14 110 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/></svg></div>
-<nav><a href="#aujourdhui" data-n="aujourdhui">Ce soir</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a></nav></header>
+<nav><a href="#aujourdhui" data-n="aujourdhui">Ce soir</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a><a href="#assistant" data-n="assistant">Assistant</a></nav></header>
 <main>
 <section data-v="aujourdhui"><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
@@ -149,6 +154,17 @@ td input{min-height:36px;padding:6px 10px}
 <p><b>Apple Santé, Apple Watch et Strava</b> : un raccourci iPhone envoie chaque soir tes calories actives, tes pas et ton poids. Tes séances Strava y sont comprises si Strava est relié à Santé (Strava → Réglages → Applications, services et appareils → Santé).</p>
 <p style="margin:8px 0"><button class="btn" id="fsk" type="button">Créer ma clé Santé</button></p><div id="fskout" class="muted"></div>
 </div></div></div></section>
+<section data-v="assistant"><h2 style="font-size:28px;margin-bottom:6px">Assistant</h2>
+<p class="muted" style="margin:0 0 14px">Pose une question ou demande un changement : il voit ton frigo, tes menus, tes courses et tes recettes, et peut tout modifier (chaque changement peut être annulé).</p>
+<div id="acle" class="note" style="display:none;margin-bottom:14px"></div>
+<div class="sugg" id="asugg"><button type="button">Qu'est-ce que je mange ce soir ?</button><button type="button">Que faire avec ce qui périme bientôt ?</button><button type="button">Ajoute des œufs aux courses</button><button type="button">Annule ta dernière modification</button></div>
+<div class="chat" id="achat" aria-live="polite"></div>
+<form id="aform"><textarea id="aq" rows="1" placeholder="Écris ta question…" aria-label="Ta question"></textarea><button class="btn" id="aenv">Envoyer</button></form>
+<details style="margin-top:18px"><summary class="muted">Réglages de l'assistant</summary><div style="padding:10px 0">
+<p class="muted" id="aetat">…</p>
+<form id="akf" class="filters" style="flex-wrap:wrap"><label class="wide">Clé API Anthropic<input id="akey" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="btn">Enregistrer</button></form>
+<p class="muted" id="akst"></p>
+<p><button type="button" class="btn" id="aclear">Effacer la conversation</button></p></div></details></section>
 </main>
 <div class="modal" id="modal"><div class="fiche" id="mbody"></div></div>
 <div class="modal" id="cam"><div class="fiche" style="max-width:520px"><button class="x" id="camx" type="button">Fermer</button><h3>Vise le code-barres</h3><video id="camv" playsinline muted autoplay style="width:100%;border-radius:14px;background:#000;aspect-ratio:3/4;object-fit:cover;margin-top:8px"></video><p class="muted" id="camst" role="status"></p></div></div>
@@ -272,14 +288,14 @@ $('#scanlive').onclick=async()=>{const st=$('#camst');$('#cam').classList.add('o
   const res=await camRd.decodeOnceFromConstraints({video:{facingMode:'environment'}},'camv');stopCam();if(navigator.vibrate)navigator.vibrate(60);fillFromEan(res.getText())
  }catch(e){if($('#cam').classList.contains('on'))st.textContent='Caméra indisponible : autorise-la dans les réglages, ou utilise le bouton Photo.'}};
 const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses()};
-function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses','forme'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
+function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses','forme','assistant'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
 addEventListener('hashchange',route);route();all();
 const timer=setTimeout(()=>{$('#sub').textContent='Impossible de joindre tes données pour l\'instant. Réessaie dans un moment.'},10000);
 const CFG=window.MR_CONFIG||{};let sb=null;
 function mkDb(){const subs=[];const sp=p=>{const i=p.lastIndexOf('/');return[p.slice(0,i),p.slice(i+1)]};const now=()=>new Date().toISOString();
  const run=async x=>{try{if(x.k==='c'){const {data,error}=await sb.from('docs').select('id,data').eq('coll',x.c);if(error)throw error;x.cb({docs:data.map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:false}})}
   else{const {data,error}=await sb.from('docs').select('data').eq('coll',x.c).eq('id',x.i).maybeSingle();if(error)throw error;x.cb({exists:!!data,data:()=>data?data.data:undefined,metadata:{fromCache:false}})}}catch(e){x.err&&x.err(e)}};
- const refresh=all=>subs.filter(x=>all||!x.slow).forEach(run);
+ const refresh=all=>subs.filter(x=>all||!x.slow).forEach(run);window.mrRefresh=()=>refresh(true);
  setInterval(()=>{if(!document.hidden)refresh(false)},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
  const ref=p=>{const [c,i]=sp(p);return{
@@ -440,4 +456,25 @@ async function ens(){if(!sb||!$$('#ens'))return;const {data}=await sb.from('docs
 addEventListener('hashchange',()=>{if(location.hash==='#courses')ens()});const w=setInterval(()=>{if(sb){clearInterval(w);setTimeout(ens,1500)}},500);
 })();
 </script>
-</body></html>
+<script>
+(()=>{const $$=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lien=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https:\/\/[^\s)<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+const api=async(route,body)=>{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('non connecté');const r=await fetch(CFG.url+'/functions/v1/api/'+route,{method:'POST',headers:{authorization:'Bearer '+session.access_token,apikey:CFG.key,'content-type':'application/json'},body:JSON.stringify(body||{})});return r.json()};
+let msgs=[],busy=false,charge=false;
+function show(){const el=$$('#achat');el.innerHTML=msgs.map(m=>`<div class="bul ${m.role==='user'?'u':'a'}${m.att?' att':''}">${m.role==='user'?esc(m.texte):lien(m.texte)}</div>`).join('');$$('#asugg').style.display=msgs.length?'none':'flex';el.lastElementChild&&el.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'})}
+async function charger(){if(charge||!sb)return;charge=true;try{const {data}=await sb.from('docs').select('data').eq('coll','assistant').eq('id','conversation').maybeSingle();msgs=(data&&data.data.messages)||[];show()}catch{}
+ try{const e=await api('assistant-etat');etat(e.cle)}catch{}}
+function etat(ok){$$('#aetat').textContent=ok?'Clé Anthropic enregistrée. Tu peux la remplacer ci-dessous.':'Aucune clé Anthropic pour l\'instant.';const n=$$('#acle');n.style.display=ok?'none':'block';n.innerHTML='<b>Une étape avant de commencer :</b> ajoute ta clé API Anthropic dans « Réglages de l\'assistant » en bas de cette page.'}
+async function envoyer(q){q=q.trim();if(!q||busy)return;busy=true;$$('#aenv').disabled=true;msgs.push({role:'user',texte:q},{role:'assistant',texte:'Je réfléchis…',att:true});show();$$('#aq').value='';
+ try{const r=await api('assistant',{question:q});msgs.pop();if(r.erreur==='cle'){etat(false);msgs.push({role:'assistant',texte:r.message})}else if(r.erreur){msgs.push({role:'assistant',texte:'Erreur : '+r.erreur})}else{msgs.push({role:'assistant',texte:r.texte});if(r.modifie&&window.mrRefresh)window.mrRefresh()}}
+ catch(e){msgs.pop();msgs.push({role:'assistant',texte:'Pas de réponse (connexion ?). Réessaie.'})}
+ busy=false;$$('#aenv').disabled=false;show()}
+$$('#aform').onsubmit=e=>{e.preventDefault();envoyer($$('#aq').value)};
+$$('#aq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();envoyer($$('#aq').value)}});
+$$('#aq').addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(160,t.scrollHeight)+'px'});
+$$('#asugg').onclick=e=>{if(e.target.tagName==='BUTTON')envoyer(e.target.textContent)};
+$$('#akf').onsubmit=async e=>{e.preventDefault();const st=$$('#akst');st.textContent='Vérification de la clé…';try{const r=await api('assistant-cle',{cle:$$('#akey').value});if(r.ok){st.textContent='Clé enregistrée sur le serveur.';$$('#akey').value='';etat(true)}else st.textContent=r.erreur||'Refusée'}catch{st.textContent='Impossible de joindre le serveur.'}};
+$$('#aclear').onclick=async()=>{if(!confirm('Effacer toute la conversation ?'))return;await sb.from('docs').upsert({coll:'assistant',id:'conversation',data:{messages:[]},updated_at:new Date().toISOString()},{onConflict:'owner,coll,id'});msgs=[];show()};
+const go=()=>{if(location.hash==='#assistant'){charge=false;charger()}};addEventListener('hashchange',go);const w=setInterval(()=>{if(sb){clearInterval(w);go()}},500);
+})();
+</script></body></html>

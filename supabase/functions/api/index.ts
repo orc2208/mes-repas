@@ -1,5 +1,6 @@
-// Fonction serveur « api » de Mes repas : Strava (OAuth + synchro) et réception Apple Santé (raccourci iPhone)
+// Fonction serveur « api » de Mes repas : assistant Claude, Strava (OAuth + synchro) et réception Apple Santé (raccourci iPhone)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { assistant } from "./assistant.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SCID = Deno.env.get("STRAVA_CLIENT_ID") ?? "", SSEC = Deno.env.get("STRAVA_CLIENT_SECRET") ?? "";
 const APP = Deno.env.get("APP_URL") ?? "https://orc2208.github.io/mes-repas/";
@@ -44,6 +45,25 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url); const route = u.pathname.split("/").pop();
   try {
+    if (route === "assistant" && req.method === "POST") { // question posée à l'assistant depuis l'appli
+      const owner = await userOf(req); if (!owner) return json({ erreur: "non connecté" }, 401);
+      const b = await req.json().catch(() => ({})); const q = String(b.question ?? "").trim().slice(0, 4000);
+      if (!q) return json({ erreur: "question vide" }, 400);
+      return json(await assistant(admin, owner, q));
+    }
+    if (route === "assistant-cle" && req.method === "POST") { // enregistre la clé Anthropic (jamais renvoyée à l'appli)
+      const owner = await userOf(req); if (!owner) return json({ erreur: "non connecté" }, 401);
+      const b = await req.json().catch(() => ({})); const cle = String(b.cle ?? "").trim();
+      if (!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(cle)) return json({ erreur: "Ce n'est pas une clé Anthropic (elle commence par sk-ant-)." }, 400);
+      const t = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": cle, "anthropic-version": "2023-06-01" } });
+      if (!t.ok) return json({ erreur: "Anthropic refuse cette clé (" + t.status + ")." }, 400);
+      await saveSecrets({ ...(await secrets(owner)), owner, anthropic_key: cle });
+      return json({ ok: true });
+    }
+    if (route === "assistant-etat") { // l'appli sait seulement si une clé existe
+      const owner = await userOf(req); if (!owner) return json({ erreur: "non connecté" }, 401);
+      const s = await secrets(owner); return json({ cle: !!(Deno.env.get("ANTHROPIC_API_KEY") || s.anthropic_key) });
+    }
     if (route === "strava-start") { // l'appli demande l'URL de connexion Strava
       const owner = await userOf(req); if (!owner) return json({ erreur: "non connecté" }, 401);
       if (!SCID) return json({ erreur: "Strava pas encore configuré" }, 500);
