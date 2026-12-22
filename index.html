@@ -28,10 +28,11 @@ header p{margin:6px 0 16px;opacity:.92;font-size:15px}
 .steam path{stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;opacity:.7;animation:rise 3.2s ease-in-out infinite}
 .steam path:nth-child(2){animation-delay:.8s}.steam path:nth-child(3){animation-delay:1.6s}
 @keyframes rise{0%{transform:translateY(6px);opacity:0}40%{opacity:.75}100%{transform:translateY(-10px);opacity:0}}
-nav{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding-bottom:14px}@media(max-width:700px){nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;overflow:visible}nav a{padding:8px 0!important;justify-content:center;font-size:11.5px;letter-spacing:-.2px;min-height:40px!important;text-align:center;line-height:1.1}}
+nav{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding-bottom:14px}@media(max-width:700px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;overflow:visible}nav a{padding:8px 0!important;justify-content:center;font-size:11.5px;letter-spacing:-.2px;min-height:40px!important;text-align:center;line-height:1.1}}
 nav a{flex:none;color:#fff;text-decoration:none;padding:11px 18px;border-radius:99px;font-weight:600;background:rgb(255 255 255/.12);min-height:44px;display:flex;align-items:center;transition:background .2s}
 nav a:hover{background:rgb(255 255 255/.22)}
 nav a.on{background:#fff;color:var(--tom)}
+nav a.ask{background:var(--mus,#f4b400);color:#221c19}
 main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 64px}
 section[data-v]{display:none}section[data-v].on{display:block}
 section h2{letter-spacing:-.01em}
@@ -102,7 +103,7 @@ td input{min-height:36px;padding:6px 10px}
 <rect x="150" y="84" width="48" height="12" rx="6" fill="#3a2a24"/><ellipse cx="95" cy="92" rx="66" ry="30" fill="#2b2220"/><ellipse cx="95" cy="86" rx="62" ry="24" fill="#41332e"/><ellipse cx="95" cy="86" rx="54" ry="19" fill="#4f3e37"/>
 <ellipse cx="78" cy="84" rx="16" ry="11" fill="#fff8ec"/><circle cx="80" cy="84" r="6" fill="#f4b400"/><ellipse cx="112" cy="88" rx="15" ry="10" fill="#fff8ec"/><circle cx="113" cy="88" r="5.5" fill="#f4b400"/>
 <circle cx="98" cy="76" r="4" fill="#4a9a52"/><circle cx="104" cy="96" r="3.5" fill="#4a9a52"/><circle cx="66" cy="94" r="3" fill="#e0573f"/><path d="M40 80c20-14 90-14 110 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/></svg></div>
-<nav><a href="#aujourdhui" data-n="aujourdhui">Ce soir</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a></nav></header>
+<nav><a href="#aujourdhui" data-n="aujourdhui">Ce soir</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a><a href="https://claude.ai/code/project/chan_016KxEChPUmaCuyUhSWTn8y9" target="_blank" rel="noopener" class="ask">Demander à Claude</a></nav></header>
 <main>
 <section data-v="aujourdhui"><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
