@@ -11,3 +11,16 @@ create policy docs_owner on public.docs for all using (owner = auth.uid()) with 
 create table if not exists public.secrets(
   owner uuid primary key, strava jsonb, oauth_state text, sante_key_hash text, updated_at timestamptz default now());
 alter table public.secrets enable row level security;
+
+-- Sécurité renforcée (07/12/2026)
+revoke truncate, references, trigger on public.docs from authenticated;
+-- Un seul compte : toute inscription après la première est refusée
+create or replace function public.un_seul_compte() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from auth.users) then
+    raise exception 'Inscriptions fermées';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.un_seul_compte() from public, anon, authenticated;
+create trigger un_seul_compte_avant_inscription before insert on auth.users for each row execute function public.un_seul_compte();
