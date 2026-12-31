@@ -107,7 +107,8 @@ td input{min-height:36px;padding:6px 10px}
 <main>
 <section data-v="aujourdhui"><div id="dlcnote"></div><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
-<div class="box"><h3>Déjà cuisiné récemment</h3><div id="hist" class="muted"></div></div></div></div></section>
+<div class="box"><h3>Déjà cuisiné récemment</h3><div id="hist" class="muted"></div></div></div></div>
+<div class="box" id="sembox" style="margin-top:24px"><h3>Ma semaine</h3><div id="sem"></div></div></section>
 
 <section data-v="frigo"><h2 style="font-size:28px;margin-bottom:14px">Mon frigo et mes placards</h2>
 <div class="box" id="dlcbox" style="margin:0 0 16px;display:none"><h3>Dates à saisir</h3><p class="muted">Les produits de ta commande arrivent sans date. Mets la DLC ou la DDM imprimée, ou touche un raccourci. Pour les fruits et légumes sans date, « Estimer » met une durée de conservation habituelle.</p><div id="dlcl"></div></div>
@@ -230,7 +231,7 @@ function openRec(id){window.lastRecId=id;const r=recs.find(x=>x.id===id);if(!r)r
 const closeM=()=>$('#modal').classList.remove('on');
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.onkeydown=e=>{if(e.key==='Escape')closeM()};
 function renderCourses(){$('#clist').innerHTML=courses.length?courses.map((c,i)=>`<li class="${c.ok?'done':''}"><input type="checkbox" data-c="${i}" ${c.ok?'checked':''} style="width:22px;min-height:22px" aria-label="Pris"><span>${esc(c.nom)}</span></li>`).join(''):'<li class="muted">Liste vide.</li>'}
-let chain=Promise.resolve();const saveCourses=()=>{const data={articles:courses.map(c=>({nom:c.nom,ok:!!c.ok}))};chain=chain.then(()=>db.doc('courses/liste').set(data)).catch(()=>toast('Enregistrement impossible'))};
+let chain=Promise.resolve();const saveCourses=()=>{const data={articles:courses.map(c=>({nom:c.nom,ok:!!c.ok,...(c.menu?{menu:c.menu}:{})}))};chain=chain.then(()=>db.doc('courses/liste').set(data)).catch(()=>toast('Enregistrement impossible'))};
 function addCourses(arr){let n=0;for(const a of arr){if(!courses.some(c=>words(c.nom).join()===words(a).join())){courses.push({nom:a,ok:false});n++}}renderCourses();if(db)saveCourses();toast(n?n+' article(s) ajouté(s) aux courses':'Déjà sur la liste')}
 $('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){addCourses([v]);$('#ci').value=''}};
 $('#clist').onchange=e=>{const i=e.target.dataset.c;if(i!==undefined){courses[i].ok=e.target.checked;renderCourses();saveCourses()}};
@@ -273,7 +274,7 @@ $('#scanlive').onclick=async()=>{const st=$('#camst');$('#cam').classList.add('o
   camRd=new ZX.BrowserMultiFormatReader(h);st.textContent='Vise le code-barres, bien éclairé.';
   const res=await camRd.decodeOnceFromConstraints({video:{facingMode:'environment'}},'camv');stopCam();if(navigator.vibrate)navigator.vibrate(60);fillFromEan(res.getText())
  }catch(e){if($('#cam').classList.contains('on'))st.textContent='Caméra indisponible : autorise-la dans les réglages, ou utilise le bouton Photo.'}};
-const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses();if(typeof renderDlc==='function')renderDlc()};
+const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses();if(typeof renderDlc==='function')renderDlc();if(typeof renderSem==='function')renderSem()};
 function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses','forme'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
 addEventListener('hashchange',route);route();all();
 const timer=setTimeout(()=>{$('#sub').textContent='Impossible de joindre tes données pour l\'instant. Réessaie dans un moment.'},10000);
@@ -303,7 +304,7 @@ function start(){db=mkDb();
  db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];renderToday();renderSide()},err);
  db.doc('comparatifs/dernier').onSnapshot(s=>{if(s.exists)renderCmp(s.data())},err);
  db.doc('menu/aujourdhui').onSnapshot(s=>{menuJour=s.exists?s.data():null;pickMenu()},err);
- db.doc('menu/semaine').onSnapshot(s=>{menuSem=s.exists?s.data():null;pickMenu()},err)}
+ db.doc('menu/semaine').onSnapshot(s=>{menuSem=s.exists?s.data():null;pickMenu();if(typeof renderSem==='function')renderSem()},err)}
 function showLogin(){clearTimeout(timer);$('#login').classList.add('on');$('#sub').textContent='Connecte-toi pour retrouver ta cuisine.'}
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lst').textContent='Connexion…';const {error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
  if(error){$('#lst').textContent='Connexion refusée. Vérifie ton e-mail et ton mot de passe. Si tu viens de créer ton compte, demande à Claude de l\'activer.';return}$('#login').classList.remove('on');start()};
@@ -460,5 +461,49 @@ async function dlcSave(id,d){if(!db)return toast('Base indisponible');try{await 
 $('#dlcl').addEventListener('change',e=>{const id=e.target.dataset.dlc;if(id&&e.target.value)dlcSave(id,{peremption:e.target.value,dateEstimee:false})});
 $('#dlcl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dp)dlcSave(b.dataset.dp,{peremption:dlcAdd(+b.dataset.n),dateEstimee:!!b.dataset.est});else if(b.dataset.dsans)dlcSave(b.dataset.dsans,{sansDate:true})});
 try{renderDlc()}catch(e){}
+</script>
+<style>.semr{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.semr:first-child{border-top:0}.semr .sj{font-weight:600;font-size:14px}.semr button.lien{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere}.semr button.lien:focus-visible{outline:2px solid var(--tom);outline-offset:2px;border-radius:4px}.semr .muted{font-size:14px}@media(max-width:600px){.semr{grid-template-columns:minmax(0,1fr) auto}.semr .sj{grid-column:1/-1;margin-bottom:-8px;color:var(--mut)}}.semr .chg{min-height:44px;padding:6px 12px;font-size:14px}.semo{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:10px 0}.semo label{display:grid;gap:4px;font-size:14px}.semo select{min-height:44px}</style>
+<script src="menu.js"></script>
+<script>
+let semP=null,semE={max:30,graine:0,fixes:{},exclus:[],debut:'',nb:7,lot:''},semBusy=false;
+const semJour=d=>pd(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const semPrevus=()=>((menuSem&&menuSem.jours)||[]).filter(j=>j.d>=today()).sort((a,b)=>a.d<b.d?-1:1);
+const semSuite=()=>{const p=semPrevus();return p.length?MenuSemaine.plus(p[p.length-1].d,1):today()};
+function semCalc(){semP=MenuSemaine.planifier({recs,inv,hist,notes:NOTES,macros:MAC,prevus:semPrevus(),aujourdhui:today(),debut:semE.debut,nb:semE.nb,max:semE.max,graine:semE.graine,fixes:semE.fixes,exclus:semE.exclus,estimer:typeof dlcEst==='function'?dlcEst:null})}
+const semNote=j=>[j.avec&&j.avec.length?'+ '+j.avec.join(' et '):'',j.portion>1?`portion ${j.portion}/${j.sur}${j.portion>2?', à sortir du congélateur':''}`:j.sur>1?`batch ${j.sur} portions${j.sur>2?', congèle la dernière':''}`:''].filter(Boolean).join(', ');
+const semVite=j=>(j.utilise||[]).filter(u=>u.fin&&!u.flou&&Math.round((pd(u.fin)-pd(j.d))/864e5)<=4).map(u=>u.nom+' (avant le '+fr(u.fin)+')').join(', ');
+function renderSem(){const el=$('#sem');if(!el||!window.MenuSemaine)return;
+ if(!semP){const p=semPrevus();el.innerHTML=(p.length?p.map(j=>`<div class="semr"><span class="sj">${esc(semJour(j.d))}</span><span><button type="button" class="lien" data-sr="${esc(j.id)}">${esc(j.t)}</button>${j.note?`<br><span class="muted">${esc(j.note)}</span>`:''}</span><span></span></div>`).join(''):'<p class="muted">Aucun dîner prévu pour l\'instant.</p>')+`<div class="btns"><button type="button" class="pri" id="semgo" ${recs.length?'':'disabled'}>Préparer ${p.length?'la semaine suivante':'ma semaine'}</button>${p.length&&p[p.length-1].lot?'<button type="button" id="semmod">Refaire la dernière semaine</button>':''}</div>`;return}
+ const n=typeof dlcTodo==='function'?dlcTodo().length:0,vides=semP.jours.some(j=>!j.id);
+ el.innerHTML=`<p class="muted">Proposition du ${esc(fr(semE.debut))} au ${esc(fr(MenuSemaine.plus(semE.debut,semE.nb-1)))}, calculée avec ton frigo, tes dates et tes goûts. Rien n'est enregistré tant que tu ne valides pas.</p>
+ ${n?`<p class="note">${n} produit${n>1?'s':''} sans date : <a href="#frigo">saisis les dates</a> pour un menu plus juste.</p>`:''}
+ <div class="semo"><label>Temps max<select id="semm">${[15,20,30,45].map(m=>`<option value="${m}" ${m===semE.max?'selected':''}>${m} min</option>`).join('')}</select></label><button type="button" class="btn" id="semre">Autre proposition</button></div>
+ ${semP.jours.map(j=>{const v=semVite(j),no=semNote(j);return`<div class="semr"><span class="sj">${esc(semJour(j.d))}</span><span>${j.id?`<button type="button" class="lien" data-sr="${esc(j.id)}">${esc(j.t)}</button><br><span class="muted">${[j.portion===1&&j.m?esc(j.m)+' min':'',esc(no),j.manque.length?'à acheter : '+esc(j.manque.map(m=>m.nom).join(', ')):j.portion===1?'tout est là':''].filter(Boolean).join(' · ')}</span>${v?`<br><span style="color:var(--bas);font-size:14px">À finir : ${esc(v)}</span>`:''}`:'<span class="muted">Aucun plat trouvé, augmente le temps max.</span>'}</span>${j.id&&j.portion===1?`<button type="button" class="btn chg" data-sc="${esc(j.d)}" aria-label="Changer le plat du ${esc(semJour(j.d))}">Changer</button>`:'<span></span>'}</div>`}).join('')}
+ ${semP.aSurveiller.length?`<p class="note">Pas utilisé en entier avant sa date : ${semP.aSurveiller.map(x=>esc(x.nom)+' ('+esc(fr(x.fin))+')').join(', ')}.</p>`:''}
+ <h3 style="margin-top:18px">À acheter pour ce menu</h3><p>${semP.courses.length?semP.courses.map(esc).join('<br>'):'Rien, tout est déjà chez toi.'}</p>
+ <div class="btns"><button type="button" class="pri" id="semok" ${vides||semBusy?'disabled':''}>Valider ce menu</button><button type="button" id="semno">Annuler</button></div>`}
+// Lecture directe avec contrôle d'erreur : on n'écrase jamais une liste qu'on n'a pas pu relire
+async function semLire(c,i){const {data,error}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();if(error)throw error;return data?data.data:{}}
+async function semValider(){if(semBusy||!semP||!db)return;semBusy=true;renderSem();
+ try{const nv=semP.jours.map(j=>({d:j.d,id:j.id,t:j.t,note:semNote(j),lot:semE.lot})),dates=new Set(nv.map(j=>j.d));
+  await chain;const [m,c]=await Promise.all([semLire('menu','semaine'),semLire('courses','liste')]);
+  const jours=[...(m.jours||[]).filter(j=>j.d>=today()&&!dates.has(j.d)),...nv].sort((a,b)=>a.d<b.d?-1:1);
+  const tete=s=>words(String(s).split(' : ')[0]).join();const garde=(c.articles||[]).filter(a=>a.menu!==semE.lot||a.ok);
+  const deja=new Set(garde.map(a=>tete(a.nom)));const ajout=semP.courses.filter(x=>!deja.has(tete(x))).map(nom=>({nom,ok:false,menu:semE.lot}));
+  const menu={debut:jours[0].d,fin:jours[jours.length-1].d,jours,source:'appli',calcule:new Date().toISOString()},liste={...c,articles:[...garde,...ajout]};
+  await db.doc('courses/liste').set(liste);await db.doc('menu/semaine').set(menu);
+  courses=liste.articles;menuSem=menu;semP=null;semBusy=false;renderCourses();pickMenu();renderSem();toast('Menu enregistré'+(ajout.length?`, ${ajout.length} article${ajout.length>1?'s':''} dans les courses`:''))}
+ catch(e){semBusy=false;renderSem();toast('Enregistrement impossible, réessaie')}}
+$('#sem').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sr)return openRec(b.dataset.sr);
+ if(b.id==='semgo'){const d=semSuite();semE={max:30,graine:0,fixes:{},exclus:[],debut:d,nb:7,lot:d};semCalc()}
+ else if(b.id==='semmod'){const p=semPrevus(),lot=p[p.length-1].lot,l=p.filter(j=>j.lot===lot);semE={max:30,graine:1,fixes:{},exclus:[],debut:l[0].d,nb:Math.round((pd(l[l.length-1].d)-pd(l[0].d))/864e5)+1,lot};semCalc()}
+ else if(b.id==='semre'){semE.graine++;semE.fixes={};semE.exclus=[];semCalc()}
+ else if(b.id==='semno')semP=null;
+ else if(b.id==='semok')return semValider();
+ else if(b.dataset.sc){const j=semP.jours.find(x=>x.d===b.dataset.sc);semE.exclus.push(j.id);semE.fixes=Object.fromEntries(semP.jours.filter(x=>x.id&&x.portion===1&&x.d!==j.d).map(x=>[x.d,x.id]));semCalc()}
+ renderSem()});
+$('#sem').addEventListener('change',e=>{if(e.target.id==='semm'){semE.max=+e.target.value;semE.fixes={};semE.exclus=[];semCalc();renderSem()}});
+try{renderSem()}catch(e){}
 </script>
 </body></html>
