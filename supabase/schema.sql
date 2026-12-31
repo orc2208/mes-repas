@@ -11,3 +11,6 @@ create policy docs_owner on public.docs for all using (owner = auth.uid()) with 
 create table if not exists public.secrets(
   owner uuid primary key, strava jsonb, oauth_state text, sante_key_hash text, updated_at timestamptz default now());
 alter table public.secrets enable row level security;
+
+-- Empreinte de la clé du Mac (IA locale). La clé elle-même reste sur le Mac.
+alter table public.secrets add column if not exists ia_key_hash text;

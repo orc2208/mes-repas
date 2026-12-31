@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Remplacer DOSSIER par le dossier d'installation. Copier dans ~/Library/LaunchAgents -->
+<plist version="1.0"><dict>
+<key>Label</key><string>fr.mesrepas.ia</string>
+<key>ProgramArguments</key><array><string>/usr/bin/python3</string><string>DOSSIER/mes_repas_ia.py</string></array>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>
+<key>StandardOutPath</key><string>DOSSIER/journal.txt</string><key>StandardErrorPath</key><string>DOSSIER/journal.txt</string>
+</dict></plist>
