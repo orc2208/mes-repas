@@ -34,6 +34,7 @@ const ING=[
  ['harirouge',/haricots? rouge/,130,'g','Haricots rouges'],['harivert',/haricots? vert/,200,'g','Haricots verts'],['petitpois',/petits? pois/,150,'g','Petits pois'],
  ['brocoli',/brocoli/,200,'g','Brocolis'],['epinard',/epinard/,200,'g','Épinards'],['champi',/champignon|girolle|pleurote/,150,'g','Champignons'],
  ['poivron',/poivron/,150,'g','Poivrons'],['courgette',/courgette/,250,'g','Courgettes'],['carotte',/carotte/,150,'g','Carottes'],
+ ['jardiniere',/jardiniere|macedoine/,200,'g','Jardinière de légumes'],
  ['concombre',/concombre/,0,'','Concombre'],
  ['concentre',/(concentre|puree) de tomate|tomates? concentree/,0,'',''],
  ['tomate',/tomate|marinara/,200,'g','Tomates concassées'],
@@ -47,8 +48,13 @@ const nu=s=>s.replace(/^[\d.,/½¼¾ ]+\s*((kg|g|ml|cl|l|c\. ?a\. ?[scS]\.?|c\.a
 const cle=nom=>{const n=nu(norm(nom));for(const x of ING)if(x[1].test(n))return x[0];return''};
 const FICHE=Object.fromEntries(ING.map(x=>[x[0],x]));
 // Produits du frigo qui contiennent un mot d'ingrédient sans l'être (plat cuisiné, bouillon, sauce…)
-const PREPA=/bouillon|\bkub\b|lasagnes? a|saucisses? aux|\bsauce\b|bolognaise|confit|quenelle|viandox|a la creme|jus d|papier|jardiniere/;
-const cleStock=x=>PREPA.test(norm(x.nom))||/maison|hygi/i.test(x.rayon||'')?'':cle(x.nom);
+const PREPA=/bouillon|\bkub\b|lasagnes? a|saucisses? aux|\bsauce\b|bolognaise|confit|quenelle|viandox|a la creme|jus d|papier/;
+// Légumes cuisinés : bons en accompagnement, pas comme ingrédient
+const COTE=/^(epinards?|haricots|petits pois|poelee|ratatouille|puree)\b.*(a la creme|cuisine|etuvee)/;
+// Plats déjà prêts, proposés en dépannage
+const PRET=/lasagne|saucisses? aux|quenelle|cassoulet|paella|hachis|raviolis? (a|au)|couscous|choucroute|tartiflette|pizza|gratin|parmentier|blanquette|moussaka/;
+const mots=t=>norm(t).split(/[^a-z]+/).map(w=>w.replace(/[sx]$/,'')).filter(w=>w.length>2&&!['des','les','aux','une','avec','pour','frai','fraiche','rape','rapee','vert','rouge','blanc','noir','gros','petit','petite','sachet','boite'].includes(w));
+const cleStock=x=>PREPA.test(norm(x.nom))||PRET.test(norm(x.nom))&&!/pate a pizza/.test(norm(x.nom))||/maison|hygi/i.test(x.rayon||'')?'':cle(x.nom);
 const PROT=['hache','poulet','dinde','boeuf','porc','veau','agneau','canard','saucisse','jambon','lardons','thon','poisson','crevette','moule','noble','saumon','jaunes','tofu','lentcorail','lentille','poischiche','harirouge'];
 const FORTE=new Set(['hache','poulet','dinde','boeuf','porc','veau','thon','poisson','crevette','jaunes','tofu']);
 const CHER=new Set(['noble','canard','agneau','veau']);
@@ -65,10 +71,10 @@ function portions(x,k){const f=FICHE[k],q=quantite(x.quantite);if(!f||!f[2])retu
  const enPieces=f[3]==='pièce'||f[3]==='';
  if(typeof q==='object')return enPieces?q.pieces/f[2]:q.pieces;
  return enPieces?q/100/f[2]:q/f[2]}
-function preparerStock(inv,auj,estimer){return inv.map(x=>{const k=cleStock(x);if(!k)return null;const gel=surgele(x);let fin=/^\d{4}-\d\d-\d\d$/.test(x.peremption||'')?x.peremption:'',flou=false;
+function preparerStock(inv,auj,estimer){return inv.map(x=>{if(/maison|hygi/i.test(x.rayon||''))return null;let k=cleStock(x),cote=false;if(COTE.test(norm(x.nom))){k=cle(x.nom);cote=true}const gel=surgele(x);let fin=/^\d{4}-\d\d-\d\d$/.test(x.peremption||'')?x.peremption:'',flou=false;
  // Frais sans date saisie : estimation prudente, signalée à l'écran
- if(!fin&&!x.sansDate&&!gel){const n=FRAIS_VIF.has(k)?2:estimer?estimer(x):null;if(n){fin=plus(x.ajoute||auj,n);flou=true}}
- return{id:x.id,nom:x.nom,k,fin,flou,n:portions(x,k),gel}}).filter(x=>x&&(!x.fin||x.fin>=auj))}
+ if(!fin&&!x.sansDate&&!gel&&estimer!==false){const n=FRAIS_VIF.has(k)?2:estimer?estimer(x):null;if(n){fin=plus(x.ajoute||auj,n);flou=true}}
+ return{id:x.id,nom:x.nom,k,cote,mots:k||PREPA.test(norm(x.nom))||PRET.test(norm(x.nom))?[]:mots(x.nom),fin,flou,n:k?portions(x,k):99,gel}}).filter(x=>x&&(!x.fin||x.fin>=auj))}
 function profil(r){const ks=[];for(const it of r.i||[]){const nom=Array.isArray(it)?it[0]:it;ks.push({nom:String(nom),k:cle(nom)})}
  const set=new Set(ks.map(x=>x.k));const prot=PROT.find(p=>set.has(p))||'';const t=norm(r.t);
  const type=/pizza|burger|croque|sandwich|quesadilla/.test(t)?'snack':/gratin|parmentier|lasagne/.test(t)?'gratin':/salade/.test(t)?'salade':/omelette|frittata|tortilla/.test(t)?'omelette':/soupe|veloute/.test(t)?'soupe':set.has('pates')?'pates':set.has('riz')?'riz':/curry|coco|colombo|tandoori/.test(t)?'curry':'plat';
@@ -77,8 +83,8 @@ function profil(r){const ks=[];for(const it of r.i||[]){const nom=Array.isArray(
 const bruit=(id,g)=>{if(!g)return 0;let h=2166136261^g;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return((h>>>0)%1000)/1000};
 // Retire du stock ce qu'un plat consomme (produit qui périme le plus tôt d'abord). Renvoie ce qui a servi et ce qui manque.
 function consommer(stock,p,jour,nb){const pris=[],manque=[];const vus=new Set();
- for(const {nom,k} of p.ks){if(!k){manque.push({nom,k:''});continue}if(vus.has(k))continue;vus.add(k);if(!FICHE[k][2])continue;
-  let reste=nb;for(const s of stock.filter(s=>s.k===k&&s.n>.01&&(!s.fin||s.fin>=jour)).sort((a,b)=>(a.fin||'9')<(b.fin||'9')?-1:1)){if(reste<=.1)break;const n=Math.min(s.n,reste);pris.push({s,n});reste-=n}
+ for(const {nom,k} of p.ks){if(!k){const w=mots(propre(nom));const s=w.length&&stock.find(s=>s.mots.length&&w.every(x=>s.mots.includes(x))&&(!s.fin||s.fin>=jour));if(s)pris.push({s,n:0});else manque.push({nom,k:''});continue}if(vus.has(k))continue;vus.add(k);if(!FICHE[k][2])continue;
+  let reste=nb;for(const s of stock.filter(s=>s.k===k&&!s.cote&&s.n>.01&&(!s.fin||s.fin>=jour)).sort((a,b)=>(a.fin||'9')<(b.fin||'9')?-1:1)){if(reste<=.1)break;const n=Math.min(s.n,reste);pris.push({s,n});reste-=n}
   if(reste>.34)manque.push({nom,k,n:reste})}
  return{pris,manque}}
 const appliquer=pris=>pris.forEach(({s,n})=>{s.n-=n});
@@ -86,9 +92,9 @@ const appliquer=pris=>pris.forEach(({s,n})=>{s.n-=n});
 const LEG=['courgette','poivron','brocoli','harivert','epinard','champi','petitpois','carotte','tomate'],FEC=['riz','pates','pdt','gnocchi','raviole','lentcorail','lentille','poischiche','harirouge'];
 function accompagner(stock,p,d,nb,jours){const out=[];if(['snack','soupe','salade'].includes(p.type))return out;const dernier=(jours[jours.length-1]||{}).avec||[];
  const choix=(ks)=>{const l=stock.filter(s=>ks.includes(s.k)&&s.n>=nb&&(!s.fin||s.fin>=d)).sort((a,b)=>dernier.includes(FICHE[a.k][4].toLowerCase())-dernier.includes(FICHE[b.k][4].toLowerCase())||((a.fin||'9')<(b.fin||'9')?-1:1));if(l[0]){l[0].n-=nb;out.push(l[0])}};
- if(!LEG.some(k=>p.set.has(k)))choix(['brocoli','harivert','courgette','petitpois','carotte']);if(!FEC.some(k=>p.set.has(k)))choix(['riz','pates','pdt']);return out}
+ if(!LEG.some(k=>p.set.has(k)))choix(['brocoli','harivert','courgette','petitpois','carotte','epinard','jardiniere']);if(!FEC.some(k=>p.set.has(k)))choix(['riz','pates','pdt']);return out}
 /* o : {recs, inv, hist, notes, macros, prevus (jours déjà au menu), aujourdhui, debut, nb, max (minutes), graine, fixes {date:id}, exclus [ids], estimer} */
-function planifier(o){const notes=o.notes||{},mac=o.macros||{},max=o.max||30,nb=o.nb||7,g=o.graine||0;
+function planifier(o){const notes=o.notes||{},mac=o.macros||{},max=o.max||30,nb=o.nb||7,g=o.graine||0,achats=o.achats==null?99:o.achats;
  const stock=preparerStock(o.inv||[],o.aujourdhui,o.estimer);const byId=new Map(o.recs.map(r=>[r.id,r]));const P=new Map();const prof=r=>{if(!P.has(r.id))P.set(r.id,profil(r));return P.get(r.id)};
  // Ce que les repas déjà prévus avant cette semaine vont consommer n'est plus disponible
  const avant=(o.prevus||[]).filter(j=>j.d>=o.aujourdhui&&j.d<o.debut),cuits=new Set();
@@ -96,13 +102,13 @@ function planifier(o){const notes=o.notes||{},mac=o.macros||{},max=o.max||30,nb=
  const recents=new Set([...(o.hist||[]).filter(h=>ecart(h.d,o.debut)<=14).map(h=>h.id),...avant.map(j=>j.id)]);
  const exclus=new Set(o.exclus||[]);
  const cand=o.recs.filter(r=>(!r.c||r.c==='plat')&&notes[r.id]!==-1&&+r.m>0&&+r.m<=max&&(r.i||[]).length>1&&!recents.has(r.id)&&!exclus.has(r.id)&&!prof(r).ks.some(x=>REFUS.has(x.k)));
- const jours=[],pris=new Set(),reste={};let sansBatch=false;
+ const jours=[],pris=new Set(),reste={};let sansBatch=false,plus1=0;
  for(let i=0;i<nb;i++){const d=plus(o.debut,i);if(reste[d]){jours.push(reste[d]);continue}
   // Dimanche : un plat pour trois repas (dimanche, mardi, jeudi)
   const autres=date(d).getDay()===0&&!sansBatch?[2,4].filter(n=>i+n<nb&&!(o.fixes||{})[plus(d,n)]).map(n=>plus(d,n)):[];const portionsVoulues=1+autres.length;
   const fixe=(o.fixes||{})[d]&&byId.get(o.fixes[d]);
   let best=null;for(const r of fixe?[fixe]:cand){if(!fixe&&(pris.has(r.id)||(o.fixes&&Object.values(o.fixes).includes(r.id))))continue;const p=prof(r);if(autres.length&&!p.batch&&!fixe)continue;
-   const c=consommer(stock,p,d,portionsVoulues);let s=0;const vus=new Set();
+   const c=consommer(stock,p,d,portionsVoulues);if(!fixe&&c.manque.length>achats+plus1)continue;let s=0;const vus=new Set();
    for(const {s:x} of c.pris){if(vus.has(x.k))continue;vus.add(x.k);const n=x.fin?ecart(d,x.fin):99;s+=n<=1?9:n<=3?6:n<=7?3:PROT.includes(x.k)?2:.7}
    s-=c.manque.reduce((t,m)=>t+(PROT.includes(m.k)?2.5:1.8),0);if(!c.manque.length)s+=3;
    if(FORTE.has(p.prot))s+=3;else if(!p.prot)s-=3;if(CHER.has(p.prot))s-=6;
@@ -114,7 +120,9 @@ function planifier(o){const notes=o.notes||{},mac=o.macros||{},max=o.max||30,nb=
    s+=bruit(r.id,g)*5;
    if(!best||s>best.s)best={r,p,c,s}}
   if(!best&&autres.length){i--;sansBatch=true;continue}
-  sansBatch=false;
+  // Rien de possible avec si peu d'achats : on en accepte un de plus, affiché à l'écran
+  if(!best&&achats+plus1<4){i--;plus1++;sansBatch=false;continue}
+  sansBatch=false;plus1=0;
   if(!best){jours.push({d,id:null,t:'',prot:'',type:'',portion:1,utilise:[],manque:[]});continue}
   const {r,p,c}=best;appliquer(c.pris);pris.add(r.id);
   const utilise=[];for(const {s:x} of c.pris)if(!utilise.some(u=>u.id===x.id))utilise.push({id:x.id,nom:x.nom,fin:x.fin,flou:x.flou});
@@ -128,6 +136,12 @@ function courses(jours){const t=new Map();for(const j of jours)for(const m of j.
 const propre=s=>{const t=String(s).replace(/^[\d.,/½¼¾ ]+\s*(kg|g|ml|cl|l|c\.? ?à\.? ?[sc]\.?|gousses?|tranches?)?\s*(de |d['’])?/i,'').split(/[,(]/)[0].trim();return t.charAt(0).toUpperCase()+t.slice(1)};
 // Produits frais datés qui ne seraient pas finis à temps
 function perdus(stock,o){const fin=plus(o.debut,(o.nb||7)-1);return stock.filter(s=>s.fin&&!s.flou&&s.fin<=fin&&s.n>.5&&s.n<99).sort((a,b)=>a.fin<b.fin?-1:1).map(s=>({nom:s.nom,fin:s.fin}))}
-root.MenuSemaine={planifier,plus,iso,_test:{cle,cleStock,quantite,portions,profil,propre}};
+// Ce qu'on a et ce qui manque pour une recette, avec la même reconnaissance que le menu
+function analyser(r,inv,auj,estimer,cache){const stock=cache||preparerStock(inv,auj,estimer).map(s=>({...s}));const have=[],miss=[],used=new Map();
+ for(const it of r.i||[]){const[nom,q]=Array.isArray(it)?it:[it,''];const k=cle(nom);if(k&&!FICHE[k][2]&&!REFUS.has(k)){have.push([nom,q,'st']);continue}
+  const c=consommer(stock,{ks:[{nom:String(nom),k}]},auj,1);if(c.manque.length)miss.push([nom,q,'ko']);else{have.push([nom,q,'ok']);c.pris.forEach(({s})=>used.set(s.id,s))}}
+ return{have,miss,used:[...used.keys()]}}
+const prets=(inv,auj)=>inv.filter(x=>PRET.test(norm(x.nom))&&!/pate|sauce/.test(norm(x.nom))&&(!x.peremption||x.peremption>=auj)).sort((a,b)=>(a.peremption||'9')<(b.peremption||'9')?-1:1);
+root.MenuSemaine={planifier,analyser,preparerStock,prets,refuse:r=>(r.i||[]).some(x=>REFUS.has(cle(Array.isArray(x)?x[0]:x))),plus,iso,_test:{cle,cleStock,quantite,portions,profil,propre}};
 if(typeof module!=='undefined')module.exports=root.MenuSemaine;
 })(typeof window!=='undefined'?window:globalThis);
