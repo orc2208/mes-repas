@@ -105,11 +105,12 @@ td input{min-height:36px;padding:6px 10px}
 <circle cx="98" cy="76" r="4" fill="#4a9a52"/><circle cx="104" cy="96" r="3.5" fill="#4a9a52"/><circle cx="66" cy="94" r="3" fill="#e0573f"/><path d="M40 80c20-14 90-14 110 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/></svg></div>
 <nav><a href="#aujourdhui" data-n="aujourdhui">Ce soir</a><a href="#frigo" data-n="frigo">Mon frigo</a><a href="#recettes" data-n="recettes">Recettes</a><a href="#courses" data-n="courses">Courses</a><a href="#forme" data-n="forme">Forme</a><a href="https://claude.ai/code/project/chan_016KxEChPUmaCuyUhSWTn8y9" target="_blank" rel="noopener" class="ask">Demander à Claude</a></nav></header>
 <main>
-<section data-v="aujourdhui"><div id="alerte"></div><div class="grid"><div id="today"></div>
+<section data-v="aujourdhui"><div id="dlcnote"></div><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
 <div class="box"><h3>Déjà cuisiné récemment</h3><div id="hist" class="muted"></div></div></div></div></section>
 
 <section data-v="frigo"><h2 style="font-size:28px;margin-bottom:14px">Mon frigo et mes placards</h2>
+<div class="box" id="dlcbox" style="margin:0 0 16px;display:none"><h3>Dates à saisir</h3><p class="muted">Les produits de ta commande arrivent sans date. Mets la DLC ou la DDM imprimée, ou touche un raccourci. Pour les fruits et légumes sans date, « Estimer » met une durée de conservation habituelle.</p><div id="dlcl"></div></div>
 <div class="scan"><div><b>Scanner un produit</b><p class="muted" style="margin:2px 0 0">Vise le code-barres avec la caméra. Je retrouve le produit sur Open Food Facts, tu ajoutes la date de péremption et c'est enregistré.</p></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="scanlive" type="button">Scanner</button><label class="btn scanb" for="scanf">Photo</label></span><input id="scanf" type="file" accept="image/*" capture="environment" hidden></div><p class="muted" id="scanst" role="status" style="min-height:1.4em;margin:6px 0 10px"></p><form id="addf" class="form"><label class="wide">Produit<input id="fn" required placeholder="Filets de poulet"></label><label>Quantité<input id="fq" placeholder="500 g"></label><label>Péremption<input id="fd" type="date"></label><label>Rayon<select id="fc"><option>Frais</option><option>Viande / poisson</option><option>Fruits et légumes</option><option>Épicerie</option><option>Surgelés</option></select></label><button class="pri" type="submit">Ajouter</button></form>
 <details style="margin-top:12px"><summary>Saisie rapide de plusieurs produits</summary><p class="muted">Une ligne par produit : nom ; quantité ; date (jj/mm). Exemple : <i>courgettes ; 3 ; 12/12</i></p><textarea id="bulk" rows="5"></textarea><button id="bulkb" class="gr" style="margin-top:8px">Tout ajouter</button></details>
 <div class="box" style="margin:16px 0"><h3>Placard de base</h3><p class="muted">Touche un article quand il baisse : vert = OK, orange = bientôt fini, rouge = vide. Orange ou rouge, il part tout seul dans les courses.</p><div id="placard" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div><form id="plf" style="display:flex;gap:8px;margin-top:10px"><input id="pli" placeholder="Ajouter au placard (ex. sauce soja)"><button class="btn" type="submit">Ajouter</button></form></div>
@@ -272,7 +273,7 @@ $('#scanlive').onclick=async()=>{const st=$('#camst');$('#cam').classList.add('o
   camRd=new ZX.BrowserMultiFormatReader(h);st.textContent='Vise le code-barres, bien éclairé.';
   const res=await camRd.decodeOnceFromConstraints({video:{facingMode:'environment'}},'camv');stopCam();if(navigator.vibrate)navigator.vibrate(60);fillFromEan(res.getText())
  }catch(e){if($('#cam').classList.contains('on'))st.textContent='Caméra indisponible : autorise-la dans les réglages, ou utilise le bouton Photo.'}};
-const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses()};
+const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses();if(typeof renderDlc==='function')renderDlc()};
 function route(){const h=location.hash.slice(1)||'aujourdhui';const v=['aujourdhui','frigo','recettes','courses','forme'].includes(h)?h:'aujourdhui';document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v))}
 addEventListener('hashchange',route);route();all();
 const timer=setTimeout(()=>{$('#sub').textContent='Impossible de joindre tes données pour l\'instant. Réessaie dans un moment.'},10000);
@@ -440,5 +441,24 @@ async function ens(){if(!sb||!$$('#ens'))return;const {data}=await sb.from('docs
  `<details style="margin-top:8px"><summary class="muted">Détail par produit</summary><div style="overflow-x:auto"><table class="stack"><thead><tr><th>Produit</th>${E.map(e=>`<th>${esc(e.nom)}</th>`).join('')}</tr></thead><tbody>${(d.panier||[]).map(b=>{const P=E.map(e=>((e.lignes||[]).find(l=>l.besoin===b)||{}).prix);const mn=Math.min(...P.filter(x=>x!=null));return `<tr><td>${esc(b)}</td>${P.map(x=>`<td style="${x===mn?'color:#4a9a52;font-weight:700':''}">${eur(x)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></details>`+(d.note?`<p class="note" style="margin-top:8px">${esc(d.note)}</p>`:'')}
 addEventListener('hashchange',()=>{if(location.hash==='#courses')ens()});const w=setInterval(()=>{if(sb){clearInterval(w);setTimeout(ens,1500)}},500);
 })();
+</script>
+
+<style>.dlcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.dlcr:first-child{border-top:0}.dlcr .dn{flex:1 1 180px;min-width:0}.dlcr input[type=date]{width:auto;min-width:150px}.dlcr button{min-height:36px;padding:6px 10px}</style>
+<script>
+const DLC_EST=[[/citron|lime/,21],[/pomme.? de terre|patate/,30],[/oignon|échalote|ail\b/,30],[/banane/,5],[/\bpommes?\b(?! de terre)/,21],[/orange|pamplemousse/,14],[/clémentine|mandarine/,10],[/carotte/,14],[/tomate(?!.*(pulpe|concass|conserve|sauce))/,5],[/courgette|poivron|aubergine|concombre/,7],[/salade|laitue|mâche|roquette/,4],[/champignon(?!.*(conserve|bocal))/,4],[/brocoli(?!.*surgel)/,4],[/avocat/,4],[/kiwi/,14],[/raisin/,5],[/poire/,7]];
+const DLC_ORD=['Viande / poisson','Viande/poisson','Frais','Fruits et légumes','Fruits/Légumes','Surgelés','Épicerie'];
+const dlcSkip=x=>/maison|hygi/i.test(x.rayon||'');
+function dlcEst(x){if(/surgel|conserve/i.test((x.nom||'')+' '+(x.rayon||'')))return null;const n=(x.nom||'').toLowerCase();for(const [re,d] of DLC_EST)if(re.test(n))return d;return null}
+function dlcAdd(n){const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')}
+function dlcTodo(){return inv.filter(x=>!x.peremption&&!x.sansDate&&!dlcSkip(x))}
+function renderDlc(){const l=dlcTodo().sort((a,b)=>{const i=s=>{const k=DLC_ORD.indexOf(s.rayon);return k<0?9:k};return i(a)-i(b)||(a.nom||'').localeCompare(b.nom||'')});
+ const box=$('#dlcbox'),note=$('#dlcnote');if(!box)return;
+ box.style.display=l.length?'':'none';
+ note.innerHTML=l.length?`<div class="box" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>${l.length} produit${l.length>1?'s':''}</b> de ta dernière commande ${l.length>1?'attendent leur':'attend sa'} date.</span><a class="btn" href="#frigo">Saisir les dates</a></div>`:'';
+ $('#dlcl').innerHTML=l.map(x=>{const e=dlcEst(x);return `<div class="dlcr"><span class="dn"><b>${esc(x.nom)}</b><br><span class="muted">${esc(x.quantite||'')}${x.quantite&&x.rayon?' · ':''}${esc(x.rayon||'')}</span></span><input type="date" data-dlc="${esc(x.id)}" aria-label="Date de ${esc(x.nom)}"><button class="btn" data-dp="${esc(x.id)}" data-n="3">+3 j</button><button class="btn" data-dp="${esc(x.id)}" data-n="7">+7 j</button><button class="btn" data-dp="${esc(x.id)}" data-n="30">+1 mois</button>${e?`<button class="btn" data-dp="${esc(x.id)}" data-n="${e}" data-est="1">Estimer (${e} j)</button>`:''}<button class="btn" data-dsans="${esc(x.id)}">Pas de date</button></div>`}).join('')}
+async function dlcSave(id,d){if(!db)return toast('Base indisponible');try{await db.doc('inventaire/'+id).update(d);const x=inv.find(y=>y.id===id);if(x)Object.assign(x,d);renderInv();renderSide();renderDlc();toast(d.sansDate?'Rangé sans date':'Date enregistrée : '+fr(d.peremption))}catch(e){toast('Enregistrement impossible')}}
+$('#dlcl').addEventListener('change',e=>{const id=e.target.dataset.dlc;if(id&&e.target.value)dlcSave(id,{peremption:e.target.value,dateEstimee:false})});
+$('#dlcl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dp)dlcSave(b.dataset.dp,{peremption:dlcAdd(+b.dataset.n),dateEstimee:!!b.dataset.est});else if(b.dataset.dsans)dlcSave(b.dataset.dsans,{sansDate:true})});
+try{renderDlc()}catch(e){}
 </script>
 </body></html>
