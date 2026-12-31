@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mes repas</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f4a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mes repas"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f4a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mes repas"><link rel="apple-touch-icon" href="logo-180.png"><link rel="icon" href="logo-192.png">
 <meta name="claude:search" content="Application de cuisine personnelle : inventaire du frigo avec dates de péremption, menu du jour choisi pour utiliser d'abord ce qui périme, base de recettes simples filtrables par appareil (four, plaques, casserole, poêle, airfryer) et liste de courses. Bandeau vert sapin, plat du soir dessiné dans son assiette vue du dessus, barre d'onglets en bas de l'écran, pastilles vertes, citron et tomate pour les dates. Scan de code-barres par photo pour ajouter un produit au frigo.">
 <link rel="preload" href="gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -449,7 +449,7 @@ async function alerte(){const el=$$('#alerte');if(!el||typeof inv==='undefined')
  el.innerHTML=ex.length?`<div class="note al"><b>À manger vite :</b> ${ex.map(x=>{const n=left(x.peremption);return esc(x.nom)+' ('+(n<0?'périmé':n===0?"aujourd'hui":'demain')+')'}).join(', ')}${'Notification' in window&&Notification.permission==='default'?' <button class="btn" id="alon">Activer les alertes</button>':''}</div>`:'';
  if(navigator.setAppBadge){ex.length?navigator.setAppBadge(ex.length).catch(()=>{}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}
  const k='mr-notif-'+jour();if(ex.length&&'Notification' in window&&Notification.permission==='granted'&&!localStorage.getItem(k)){localStorage.setItem(k,'1');
-  const reg=await navigator.serviceWorker?.getRegistration();const body=ex.map(x=>x.nom).join(', ');try{reg?reg.showNotification('Mes repas : à manger vite',{body,icon:'icon-192.png'}):new Notification('Mes repas : à manger vite',{body})}catch{}}
+  const reg=await navigator.serviceWorker?.getRegistration();const body=ex.map(x=>x.nom).join(', ');try{reg?reg.showNotification('Mes repas : à manger vite',{body,icon:'logo-192.png'}):new Notification('Mes repas : à manger vite',{body})}catch{}}
  const on=$$('#alon');if(on)on.onclick=async()=>{await Notification.requestPermission();alerte()}}
 setInterval(alerte,5000);
 // budget
@@ -483,7 +483,7 @@ let fin=0,tick=null;const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0
 const show=()=>{const s=Math.max(0,Math.round((fin-Date.now())/1000));document.querySelectorAll('.tshow').forEach(e=>e.textContent=fin?fmt(s):'');if(fin&&s===0){fin=0;clearInterval(tick);bip()}};
 function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,0.4,0.8].forEach(t=>{const o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+0.25)})}catch{}
  navigator.vibrate&&navigator.vibrate([300,150,300]);document.querySelectorAll('.tshow').forEach(e=>e.textContent='C\'est prêt !');
- navigator.serviceWorker?.getRegistration().then(r=>r&&Notification.permission==='granted'&&r.showNotification('Mes repas',{body:'Minuteur terminé : c\'est prêt !',icon:'icon-192.png'})).catch(()=>{})}
+ navigator.serviceWorker?.getRegistration().then(r=>r&&Notification.permission==='granted'&&r.showNotification('Mes repas',{body:'Minuteur terminé : c\'est prêt !',icon:'logo-192.png'})).catch(()=>{})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tgo]')){const box=e.target.closest('.box');const m=+box.querySelector('.tmin').value||10;fin=Date.now()+m*60000;localStorage.setItem('mr-fin',fin);clearInterval(tick);tick=setInterval(show,500);show()}
  if(e.target.closest('[data-tstop]')){fin=0;localStorage.removeItem('mr-fin');clearInterval(tick);show()}});
 const saved=+localStorage.getItem('mr-fin');if(saved>Date.now()){fin=saved;tick=setInterval(show,500)}
