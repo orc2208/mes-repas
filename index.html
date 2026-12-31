@@ -108,7 +108,8 @@ td input{min-height:36px;padding:6px 10px}
 <section data-v="aujourdhui"><div id="dlcnote"></div><div id="alerte"></div><div class="grid"><div id="today"></div>
 <div class="side"><div class="box"><h3>À manger vite</h3><div id="urgent"></div></div>
 <div class="box"><h3>Déjà cuisiné récemment</h3><div id="hist" class="muted"></div></div></div></div>
-<div class="box" id="sembox" style="margin-top:24px"><h3>Ma semaine</h3><div id="sem"></div></div></section>
+<div class="box" id="sembox" style="margin-top:24px"><h3>Ma semaine</h3><div id="sem"></div></div>
+<div class="box" id="iabox" style="margin-top:24px;display:none"><h3>Mon IA locale</h3><p class="muted" id="iaetat"></p><form id="iaf" style="display:flex;gap:10px"><input id="iaq" maxlength="300" required aria-label="Ta question" placeholder="Que faire avec mes courgettes ?"><button class="pri" type="submit">Demander</button></form><div id="iarep" role="status"></div></div></section>
 
 <section data-v="frigo"><h2 style="font-size:28px;margin-bottom:14px">Mon frigo et mes placards</h2>
 <div class="box" id="dlcbox" style="margin:0 0 16px;display:none"><h3>Dates à saisir</h3><p class="muted">Les produits de ta commande arrivent sans date. Mets la DLC ou la DDM imprimée, ou touche un raccourci. Pour les fruits et légumes sans date, « Estimer » met une durée de conservation habituelle.</p><div id="dlcl"></div></div>
@@ -465,6 +466,7 @@ try{renderDlc()}catch(e){}
 <style>.semr{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.semr:first-child{border-top:0}.semr .sj{font-weight:600;font-size:14px}.semr button.lien{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere}.semr button.lien:focus-visible{outline:2px solid var(--tom);outline-offset:2px;border-radius:4px}.semr .muted{font-size:14px}@media(max-width:600px){.semr{grid-template-columns:minmax(0,1fr) auto}.semr .sj{grid-column:1/-1;margin-bottom:-8px;color:var(--mut)}}.semr .chg{min-height:44px;padding:6px 12px;font-size:14px}.semo{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:10px 0}.semo label{display:grid;gap:4px;font-size:14px}.semo select{min-height:44px}</style>
 <script src="menu.js"></script>
 <script>
+let iaAttend=null,iaVu=0;const iaDispo=()=>Date.now()-iaVu<3e5;
 let semP=null,semE={max:30,graine:0,fixes:{},exclus:[],debut:'',nb:7,lot:''},semBusy=false;
 const semJour=d=>pd(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const semPrevus=()=>((menuSem&&menuSem.jours)||[]).filter(j=>j.d>=today()).sort((a,b)=>a.d<b.d?-1:1);
@@ -477,7 +479,7 @@ function renderSem(){const el=$('#sem');if(!el||!window.MenuSemaine)return;
  const n=typeof dlcTodo==='function'?dlcTodo().length:0,vides=semP.jours.some(j=>!j.id);
  el.innerHTML=`<p class="muted">Proposition du ${esc(fr(semE.debut))} au ${esc(fr(MenuSemaine.plus(semE.debut,semE.nb-1)))}, calculée avec ton frigo, tes dates et tes goûts. Rien n'est enregistré tant que tu ne valides pas.</p>
  ${n?`<p class="note">${n} produit${n>1?'s':''} sans date : <a href="#frigo">saisis les dates</a> pour un menu plus juste.</p>`:''}
- <div class="semo"><label>Temps max<select id="semm">${[15,20,30,45].map(m=>`<option value="${m}" ${m===semE.max?'selected':''}>${m} min</option>`).join('')}</select></label><button type="button" class="btn" id="semre">Autre proposition</button></div>
+ <div class="semo"><label>Temps max<select id="semm">${[15,20,30,45].map(m=>`<option value="${m}" ${m===semE.max?'selected':''}>${m} min</option>`).join('')}</select></label><button type="button" class="btn" id="semre">Autre proposition</button>${iaDispo()?`<button type="button" class="btn" id="semia" ${iaAttend?'disabled':''}>${iaAttend&&iaAttend.type==='menu'?'Ton IA choisit…':'Varier avec mon IA'}</button>`:''}</div>
  ${semP.jours.map(j=>{const v=semVite(j),no=semNote(j);return`<div class="semr"><span class="sj">${esc(semJour(j.d))}</span><span>${j.id?`<button type="button" class="lien" data-sr="${esc(j.id)}">${esc(j.t)}</button><br><span class="muted">${[j.portion===1&&j.m?esc(j.m)+' min':'',esc(no),j.manque.length?'à acheter : '+esc(j.manque.map(m=>m.nom).join(', ')):j.portion===1?'tout est là':''].filter(Boolean).join(' · ')}</span>${v?`<br><span style="color:var(--bas);font-size:14px">À finir : ${esc(v)}</span>`:''}`:'<span class="muted">Aucun plat trouvé, augmente le temps max.</span>'}</span>${j.id&&j.portion===1?`<button type="button" class="btn chg" data-sc="${esc(j.d)}" aria-label="Changer le plat du ${esc(semJour(j.d))}">Changer</button>`:'<span></span>'}</div>`}).join('')}
  ${semP.aSurveiller.length?`<p class="note">Pas utilisé en entier avant sa date : ${semP.aSurveiller.map(x=>esc(x.nom)+' ('+esc(fr(x.fin))+')').join(', ')}.</p>`:''}
  <h3 style="margin-top:18px">À acheter pour ce menu</h3><p>${semP.courses.length?semP.courses.map(esc).join('<br>'):'Rien, tout est déjà chez toi.'}</p>
@@ -499,11 +501,38 @@ $('#sem').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.id==='semgo'){const d=semSuite();semE={max:30,graine:0,fixes:{},exclus:[],debut:d,nb:7,lot:d};semCalc()}
  else if(b.id==='semmod'){const p=semPrevus(),lot=p[p.length-1].lot,l=p.filter(j=>j.lot===lot);semE={max:30,graine:1,fixes:{},exclus:[],debut:l[0].d,nb:Math.round((pd(l[l.length-1].d)-pd(l[0].d))/864e5)+1,lot};semCalc()}
  else if(b.id==='semre'){semE.graine++;semE.fixes={};semE.exclus=[];semCalc()}
+ else if(b.id==='semia')return iaVarier();
  else if(b.id==='semno')semP=null;
  else if(b.id==='semok')return semValider();
  else if(b.dataset.sc){const j=semP.jours.find(x=>x.d===b.dataset.sc);semE.exclus.push(j.id);semE.fixes=Object.fromEntries(semP.jours.filter(x=>x.id&&x.portion===1&&x.d!==j.d).map(x=>[x.d,x.id]));semCalc()}
  renderSem()});
 $('#sem').addEventListener('change',e=>{if(e.target.id==='semm'){semE.max=+e.target.value;semE.fixes={};semE.exclus=[];semCalc();renderSem()}});
 try{renderSem()}catch(e){}
+</script>
+<script>
+// IA locale : l'appli dépose une demande dans Supabase, le Mac la prend et y range sa réponse. L'appli prépare et vérifie tout.
+const iaTexte=m=>{$('#iarep').innerHTML=m?`<p class="note" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m)}</p>`:''};
+async function iaEtat(){if(!sb||!db)return;try{const e=await semLire('ia','etat');if(!e.vu)return;const avant=iaDispo();iaVu=Date.parse(e.vu)||0;$('#iabox').style.display='';
+ $('#iaetat').textContent=iaDispo()?'Ton Mac est connecté. Réponse en 20 secondes à une minute, à vérifier avant de t\'y fier.':'Ton Mac est éteint ou en veille. Ta question attendra son réveil, pendant 24 h au plus.';if(avant!==iaDispo())renderSem()}catch(e){}}
+async function iaEnvoyer(type,messages,format,limite){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);iaAttend={id,type};
+ try{await db.doc('ia/demande').set({id,type,messages,format:format||null,cree:new Date().toISOString()});
+  const fin=Date.now()+limite;while(Date.now()<fin){await new Promise(r=>setTimeout(r,4000));if(!iaAttend||iaAttend.id!==id)return null;let r={};try{r=await semLire('ia','reponse')}catch(e){continue}
+   if(r.id===id&&r.etat==='fait')return r.texte;if(r.id===id&&r.etat==='erreur')throw new Error('ia')}
+  throw new Error('delai')}finally{if(iaAttend&&iaAttend.id===id)iaAttend=null}}
+function iaContexte(){const st=inv.filter(x=>!/maison|hygi/i.test(x.rayon||'')).map(x=>{const n=left(x.peremption);return{n:n===null?(/viande|poisson|frais/i.test(x.rayon||'')?0:400):n,l:`- ${x.nom}${x.quantite?', '+x.quantite:''}${n===null?(x.sansDate?'':', date non saisie'):n<0?', PÉRIMÉ':n===0?", périme aujourd'hui":', périme dans '+n+' jours'}`}}).sort((a,b)=>a.n-b.n).slice(0,70).map(x=>x.l).join('\n');
+ const me=semPrevus().slice(0,7).map(j=>`- ${semJour(j.d)} : ${j.t}`).join('\n')||'- rien';const re=ranked().slice(0,15).map(({r,a})=>`- ${r.t}${r.m?', '+r.m+' min':''}${a.miss.length?', manque : '+a.miss.map(m=>m[0]).join(', '):', tout est là'}`).join('\n');
+ return`Aujourd'hui : ${semJour(today())}.\nSTOCK :\n${st}\nDÎNERS PRÉVUS :\n${me}\nRECETTES POSSIBLES :\n${re}`}
+$('#iaf').onsubmit=async e=>{e.preventDefault();const q=$('#iaq').value.trim();if(!q||!db)return;if(iaAttend)return toast('Ton IA répond déjà à une demande');const b=e.target.querySelector('button');b.disabled=true;iaTexte('Ton IA réfléchit…');
+ try{const t=await iaEnvoyer('question',[{role:'system',content:'Tu aides une personne seule à gérer ses repas. Réponds en français, en 5 phrases au plus, sans Markdown. Utilise seulement les données fournies. Ne propose que des plats de la liste RECETTES POSSIBLES ou DÎNERS PRÉVUS, et n\'invente jamais de recette, de quantité ni de date. Ne conseille jamais un produit PÉRIMÉ. Si l\'information manque, dis-le.'},{role:'user',content:iaContexte()+'\n\nQUESTION : '+q}],null,iaDispo()?24e4:3e4);if(t)iaTexte(t)}
+ catch(err){iaTexte(err.message==='delai'?'Pas encore de réponse. Vérifie que ton Mac est allumé, puis redemande.':'Ton IA n\'a pas pu répondre. Réessaie dans un moment.')}finally{b.disabled=false}};
+// Choix du menu : l'IA pioche seulement parmi des plats déjà acceptés par le calcul, puis l'appli recalcule stock et courses
+function iaOptions(){const o=new Map();const base={...semE,fixes:{},exclus:[]};const garde=semE,p0=semP;for(let g=0;g<6;g++){semE={...base,graine:semE.graine+g*7};semCalc();for(const j of semP.jours)if(j.id&&j.portion===1){const k=o.get(j.d)||new Map();k.set(j.id,j);o.set(j.d,k)}}semE=garde;semP=p0;return o}
+function iaValide(txt,opt){let c;try{c=JSON.parse(txt).choix}catch{return null}if(!Array.isArray(c))return null;const f={},vus=new Set();for(const x of c){const k=x&&opt.get(x.jour);if(!k||!k.has(x.id)||vus.has(x.id)||f[x.jour])continue;f[x.jour]=x.id;vus.add(x.id)}return Object.keys(f).length?f:null}
+async function iaVarier(){if(iaAttend||!semP)return;const opt=iaOptions(),depart=semP;const jours=semP.jours.filter(j=>j.id&&j.portion===1).map(j=>j.d);
+ const liste=jours.map(d=>`${d} :\n`+[...(opt.get(d)||new Map()).values()].map(j=>`  ${j.id} = ${j.t} (${({jaunes:'œufs',hache:'viande hachée'})[j.prot]||j.prot||'végétarien'}, ${j.type}, ${j.m} min${j.manque.length?', '+j.manque.length+' à acheter':''})`).join('\n')).join('\n');
+ const p=iaEnvoyer('menu',[{role:'system',content:'Tu composes des dîners variés pour une personne. Pour chaque jour, choisis un seul identifiant dans la liste de ce jour. N\'utilise jamais deux fois le même identifiant. Évite la même viande ou le même type de plat deux jours de suite. Préfère les plats avec peu d\'achats.'},{role:'user',content:liste}],{type:'object',properties:{choix:{type:'array',items:{type:'object',properties:{jour:{type:'string',enum:jours},id:{type:'string'}},required:['jour','id']}}},required:['choix']},24e4);
+ renderSem();try{const f=iaValide(await p,opt);if(semP!==depart)return;if(!f)throw new Error('ia');semE.fixes=f;semE.exclus=[];semCalc();toast('Menu varié par ton IA, vérifié par l\'appli')}
+ catch(e){if(semP===depart)toast(e.message==='delai'?'Ton Mac n\'a pas répondu, menu inchangé':'Choix de l\'IA refusé, menu inchangé')}finally{renderSem()}}
+setInterval(()=>{if(!document.hidden)iaEtat()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)iaEtat()});setTimeout(iaEtat,2500);
 </script>
 </body></html>
