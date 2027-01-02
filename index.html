@@ -181,7 +181,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div id="inv"></div>
 <div class="box"><h3>Placard de base</h3><p class="muted">Touche un article quand il baisse : vert, il y en a. Jaune, bientôt fini. Rouge, vide. Jaune ou rouge, il part dans les courses.</p><div id="placard" class="chips"></div><form id="plf" class="ligne" style="margin-top:12px"><input id="pli" aria-label="Ajouter au placard" placeholder="Sauce soja…"><button type="submit">Ajouter</button></form></div></section>
 
-<section data-v="recettes"><div class="filters haut"><label class="wide">Chercher<input id="rq" type="search" placeholder="poulet, gratin, courgette…"></label><label>Appareil<select id="ra"><option value="">Tous</option><option>airfryer</option><option>four</option><option>poêle</option><option>casserole</option><option>plaques</option></select></label><label>Temps max<select id="rt"><option value="999">Peu importe</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><label class="chk"><input type="checkbox" id="rf">Faisable avec mon frigo</label></div>
+<section data-v="recettes"><div class="filters haut"><label class="wide">Chercher<input id="rq" type="search" placeholder="poulet, gratin, courgette…"></label><label>Appareil<select id="ra"><option value="">Tous</option><option>airfryer</option><option>four</option><option>poêle</option><option>casserole</option><option>plaques</option></select></label><label>Temps max<select id="rt"><option value="999">Peu importe</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><label class="chk"><input type="checkbox" id="rp">Rapide, sain et protéiné</label><label class="chk"><input type="checkbox" id="rf">Faisable avec mon frigo</label></div>
 <p class="muted" id="rcount"></p><div class="rgrid" id="rlist"></div><div class="btns"><button id="rmore">Voir plus</button></div></section>
 
 <section data-v="courses"><div class="box"><form id="cf" class="ligne"><input id="ci" aria-label="Ajouter un article" placeholder="Riz 1 kg, dentifrice…"><button class="pri" type="submit">Ajouter</button></form>
@@ -223,7 +223,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div class="modal" id="mdp" style="background:var(--vert)"><form class="fiche" id="mdpf" style="border-radius:26px;max-width:420px"><h2>Nouveau mot de passe</h2><p class="muted">Au moins 8 caractères. Accepte quand ton téléphone propose de l'enregistrer.</p><input type="email" id="mdpe" autocomplete="username" readonly aria-label="Ton compte"><label style="margin-top:12px">Nouveau mot de passe<input id="mdp1" type="password" autocomplete="new-password" required minlength="8"></label><label style="margin-top:12px">Encore une fois<input id="mdp2" type="password" autocomplete="new-password" required minlength="8"></label><div class="btns"><button class="pri" type="submit">Enregistrer</button><button type="button" id="mdpx" hidden>Annuler</button></div><p class="muted" id="mdpst" role="status"></p></form></div>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script><script src="menu.js"></script>
+<script src="config.js"></script><script src="menu.js"></script><script src="combi.js"></script>
 <script>
 // (portée globale : les onglets Forme et extras partagent ces variables)
 const $=s=>document.querySelector(s);
@@ -251,12 +251,18 @@ let anStock=null,anInv=null,anJour='';function analyse(r){const t=today();if(anI
 const ICO=n=>`<svg class="ic" aria-hidden="true"><use href="#${n}"/></svg>`;
 const PLATS=[['burger',/burger|panini|sandwich|croque|bruschett|wrap|tacos|kebab|hot.?dog/,'#8ed0e6'],['pizza',/pizza/,'#a9dcb0'],['tarte',/tarte|quiche|feuillete|cake|tourte|flammekueche/,'#a9dcb0'],['soupe',/soupe|veloute|potage|minestrone/,'#ffd257'],['gratin',/gratin|parmentier|lasagne|tian\b|clafoutis|crumble|moussaka/,'#a9dcb0'],['salade',/salade|taboule/,'#ffb59a'],['oeuf',/omelette|frittata|tortilla|\boeufs?\b|shakshuka/,'#ff9d7a'],['curry',/curry|colombo|tandoori|coco\b|tikka|butter chicken|korma|chili/,'#a9dcb0'],['riz',/\briz\b|risotto|paella|jambalaya/,'#ffd257'],['pates',/\bpates\b|spaghetti|tagliatelle|penne|macaroni|nouille|carbonara|raviol|gnocchi|farfalle|coquillette|linguine|fusilli/,'#a9dcb0'],['poisson',/poisson|saumon|thon\b|cabillaud|colin|crevette|moule|lotte|truite|\bbar\b|saint-jacques|sardine|merlu|\blieu\b|gambas|calamar|maquereau/,'#ffb59a'],['volaille',/poulet|dinde|volaille|canard|magret|pintade|nugget|coquelet/,'#8ed0e6'],['viande',/boeuf|porc|veau|agneau|steak|viande|tournedos|saucisse|jambon|lardon|boulette|roti|lapin|cote/,'#ffd257']];
 const SANS=s=>String(s||'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const PLATC=new Map();function plat(r){let p=PLATC.get(r.id);if(!p){const t=SANS(r.t),g=SANS((r.i||[]).map(x=>Array.isArray(x)?x[0]:x).join(' ')).replace(/bouillon de \w+/g,'');p=PLATS.find(x=>x[1].test(t))||PLATS.slice(8).find(x=>x[1].test(g))||['legumes',0,'#ffd257'];PLATC.set(r.id,p)}return p}
+const PLATC=new Map();function plat(r){let p=PLATC.get(r.id);if(!p){const t=SANS(r.t),g=SANS((r.i||[]).map(x=>Array.isArray(x)?x[0]:x).join(' ')).replace(/bouillon de \w+/g,'');p=r.pl&&PLATS.find(x=>x[0]===r.pl)||!r.pl&&PLATS.find(x=>x[1].test(t))||PLATS.slice(8).find(x=>x[1].test(g))||['legumes',0,'#ffd257'];PLATC.set(r.id,p)}return p}
 const platSVG=r=>`<svg aria-hidden="true"><use href="#p-${plat(r)[0]}"/></svg>`;
 let NOTES={},BATCH=1,recOuverte=false;function ranked(){return recs.filter(r=>(!r.c||r.c==='plat')&&NOTES[r.id]!==-1&&!MenuSemaine.refuse(r)).map(r=>({r,a:analyse(r)})).sort((x,y)=>(y.a.score+(NOTES[y.r.id]||0)*2)-(x.a.score+(NOTES[x.r.id]||0)*2)||(x.r.m||0)-(y.r.m||0))}
 const scaleQ=q=>BATCH===1?q:String(q||'').replace(/\d+(?:[.,]\d+)?/g,n=>{const v=parseFloat(n.replace(',','.'))*BATCH;return String(Math.round(v*10)/10).replace('.',',')});
 function rateHTML(r){const n=NOTES[r.id]||0;return`<div class="rate"><button type="button" class="rond ${n===1?'on':''}" data-note="1" data-rid="${esc(r.id)}" aria-label="J'aime" aria-pressed="${n===1}">${ICO('i-pouce')}</button><button type="button" class="rond ${n===-1?'no':''}" data-note="-1" data-rid="${esc(r.id)}" aria-label="Je n'aime pas" aria-pressed="${n===-1}"><svg class="ic" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-pouce"/></svg></button><button type="button" class="${BATCH>1?'x3':''}" data-batch="1" aria-pressed="${BATCH>1}">${BATCH>1?'Batch ×'+BATCH+' (quantités)':'Batch ×3'}</button>${MAC[r.id]?`<button type="button" data-mange="${esc(r.id)}" data-nom="${esc(r.t)}">Je mange ça</button>`:''}</div>`}
-let MAC={};function macHTML(r){const m=MAC[r.id];if(!m)return'';return`<div class="mac"><span><b>${esc(m[0])}</b>kcal</span><span><b>${esc(m[1])} g</b>protéines</span><span><b>${esc(m[2])} g</b>glucides</span><span><b>${esc(m[3])} g</b>lipides</span></div><p class="muted">Par portion, estimé.</p>`}
+let MAC={},macB={},recsB=[],mixK='';const vues=new Set();
+// Recettes de la base + recettes Cap + combinaisons du jour selon le stock + celles déjà choisies
+function combo(id){const r=recs.find(x=>x.id===id);if(r)return r;const n=Combi.parId(id);if(!n)return;vues.add(id);MAC[id]=Combi.macId(id);recs.push(n);return n}
+const estRapide=r=>{const m=MAC[r.id];return!!m&&r.m>0&&r.m<=20&&m[1]>=30&&m[0]<=720};
+let mixB,mixM,mixI;function mixe(){if(!recsB.length)return;const ch=[...((menuSem&&menuSem.jours)||[]).map(j=>j.id),...hist.map(x=>x.id),...Object.keys(NOTES),menuJour&&menuJour.id,...vues].filter(x=>/^k-/.test(x||'')),k=today()+ch.join();if(mixB===recsB&&mixM===macB&&mixI===inv&&mixK===k)return;mixB=recsB;mixM=macB;mixI=inv;mixK=k;
+ const ids=[...new Set([...Combi.choisir(MenuSemaine.preparerStock(inv,today(),false),today(),150),...ch])],l=ids.map(Combi.parId).filter(Boolean);recs=[...recsB,...Combi.maison,...l];MAC={...macB,...Combi.macMaison};for(const r of l)MAC[r.id]=Combi.macId(r.id)}
+function macHTML(r){const m=MAC[r.id];if(!m)return'';return`<div class="mac"><span><b>${esc(m[0])}</b>kcal</span><span><b>${esc(m[1])} g</b>protéines</span><span><b>${esc(m[2])} g</b>glucides</span><span><b>${esc(m[3])} g</b>lipides</span></div><p class="muted">Par portion, estimé.</p>`}
 function ficheHTML(r,a,label,plie){const why=a.used.length?'Utilise : '+a.used.sort((x,y)=>(left(x.peremption)??99)-(left(y.peremption)??99)).map(x=>{const n=left(x.peremption);return esc(x.nom)+(n!==null&&n<=3?' ('+(n===0?"périme aujourd'hui":n===1?'périme demain':'périme dans '+n+' j')+')':n===null&&!x.sansDate&&/viande|poisson|frais/i.test(x.rayon||'')?' (date à vérifier)':'')}).join(', '):'';
  const corps=`<div class="cols"><div><h3>Ingrédients</h3><ul class="ing">${[...a.have,...a.miss].map(([n,q,c])=>`<li><span class="${c}">${esc(n)}</span><span class="q">${esc(scaleQ(q))}</span></li>`).join('')}</ul></div>
  <div><h3>Étapes</h3>${steps(r)}${timerHTML(r)}</div></div>`;
@@ -292,13 +298,15 @@ function renderInv(){const el=$('#inv');if(el.contains(document.activeElement)&&
  if(!s.length){el.innerHTML='<div class="box"><p class="muted">Ton frigo est vide. Scanne tes courses ci-dessus, ou dis simplement à Claude ce que tu as acheté.</p></div>';return}
  const G=[['Périmé',n=>n!==null&&n<0],['À finir vite',n=>n!==null&&n>=0&&n<=4],['Dans le mois',n=>n!==null&&n>4&&n<=31],['Plus tard',n=>n!==null&&n>31],['Sans date',n=>n===null]];
  el.innerHTML=G.map(([t,f])=>{const l=s.filter(x=>f(left(x.peremption)));return l.length?`<h3 class="grp">${t}<span>${l.length}</span></h3><div class="prods">${l.map(x=>`<div class="prod"><span class="ray ${RAY(x)}" title="${esc(x.rayon)}">${ICO('r-'+RAY(x))}</span><div><b>${esc(x.nom)}${x.ns&&/^[A-E]$/.test(x.ns)?` <span class="ns ns${x.ns}">${x.ns}</span>`:''}</b><div class="bas"><input class="qte" data-q="${esc(x.id)}" value="${esc(x.quantite)}" placeholder="Quantité" aria-label="Quantité de ${esc(x.nom)}">${dchip(x.peremption)}</div></div><button class="sup" data-del="${esc(x.id)}" aria-label="Retirer ${esc(x.nom)}">${ICO('i-x')}</button></div>`).join('')}</div>`:''}).join('')}
-function renderRecs(){if(!$('[data-v=recettes]').classList.contains('on'))return;const q=words($('#rq').value),ap=$('#ra').value,t=+$('#rt').value,f=$('#rf').checked;
- let l=recs.filter(r=>(!ap||(r.a||[]).includes(ap))&&(!r.m||r.m<=t)&&(!q.length||q.every(w=>words(r.t+' '+(r.i||[]).map(x=>Array.isArray(x)?x[0]:x).join(' ')).some(v=>v.startsWith(w)))));
+function renderRecs(){if(!$('[data-v=recettes]').classList.contains('on'))return;const q=words($('#rq').value),ap=$('#ra').value,t=+$('#rt').value,f=$('#rf').checked,pr=$('#rp').checked;
+ let l=recs.filter(r=>(!pr||estRapide(r)&&!MenuSemaine.refuse(r))&&(!ap||(r.a||[]).includes(ap))&&(!r.m||r.m<=t)&&(!q.length||q.every(w=>words(r.t+' '+(r.i||[]).map(x=>Array.isArray(x)?x[0]:x).join(' ')).some(v=>v.startsWith(w)))));
  let an=l.map(r=>({r,a:analyse(r)}));if(f)an=an.filter(x=>!x.a.miss.length);an.sort((x,y)=>y.a.score-x.a.score||(y.r.n||0)-(x.r.n||0));
- $('#rcount').textContent=`${an.length} recette${an.length>1?'s':''}`+(recs.length?'':' · la base est en cours de remplissage');
- $('#rlist').innerHTML=an.slice(0,shown).map(({r,a})=>`<button class="rc" data-r="${esc(r.id)}"><span class="v" style="--f:${plat(r)[2]}">${platSVG(r)}</span><b>${esc(r.t)}</b><span class="muted">${esc((r.a||[]).join(', '))}${r.m?' · '+esc(r.m)+' min':''}${r.n?' · ★ '+esc(r.n):''}</span><span class="${a.miss.length?'pa':'la'}">${a.miss.length?'Manque '+a.miss.length+' ingrédient'+(a.miss.length>1?'s':''):'Tout est là'}</span></button>`).join('');
+ let sup=0;if(recs.length&&(pr||q.length)){const vu=new Set(recs.map(r=>r.id)),stk=MenuSemaine.preparerStock(inv,today(),false);let ids=Combi.chercher(q,ap,t,words,stk,today()).filter(i=>!vu.has(i));if(f){const a=new Set(stk.filter(s=>!s.cote).map(s=>s.k));ids=ids.filter(i=>Combi.dispo(i,a))}
+  let n=0;const reste=Math.max(0,shown+1-an.length);for(const i of ids){if(n>=reste)break;const r=Combi.parId(i),a=analyse(r);if(f&&a.miss.length){sup--;continue}MAC[i]=Combi.macId(i);an.push({r,a});n++}sup+=ids.length-n}
+ const nb=an.length+Math.max(0,sup);$('#rcount').textContent=`${f&&sup>0?'Environ ':''}${nb.toLocaleString('fr-FR')} recette${nb>1?'s':''}`+(recs.length?'':' · la base est en cours de remplissage');
+ $('#rlist').innerHTML=an.slice(0,shown).map(({r,a})=>`<button class="rc" data-r="${esc(r.id)}"><span class="v" style="--f:${plat(r)[2]}">${platSVG(r)}</span><b>${esc(r.t)}</b><span class="muted">${esc((r.a||[]).join(', '))}${r.m?' · '+esc(r.m)+' min':''}${r.n?' · ★ '+esc(r.n):''}${MAC[r.id]?` · ${esc(MAC[r.id][1])} g de protéines`:''}</span><span class="${a.miss.length?'pa':'la'}">${a.miss.length?'Manque '+a.miss.length+' ingrédient'+(a.miss.length>1?'s':''):'Tout est là'}</span></button>`).join('');
  $('#rmore').style.display=an.length>shown?'':'none'}
-function openRec(id){window.lastRecId=id;const r=recs.find(x=>x.id===id);if(!r)return;const a=analyse(r);
+function openRec(id){window.lastRecId=id;const r=combo(id);if(!r)return;const a=analyse(r);
  $('#mbody').innerHTML=`<button class="x" id="mx" >Fermer</button>${ficheHTML(r,a)}<div class="btns">${a.miss.length?'<button class="pri" id="mbuy">Manquants → courses</button>':''}<button id="mtoday">Je fais ça aujourd'hui</button></div>`;
  $('#modal').classList.add('on');$('#mx').onclick=closeM;
  if($('#mbuy'))$('#mbuy').onclick=()=>addCourses(a.miss.map(([n,q])=>n+(q?' ('+q+')':'')));
@@ -317,7 +325,7 @@ $('#addf').onsubmit=async e=>{e.preventDefault();await addInv({nom:$('#fn').valu
 $('#bulkb').onclick=async()=>{const y=new Date().getFullYear();let n=0;for(const l of $('#bulk').value.split('\n')){const p=l.split(';').map(s=>s.trim());if(!p[0])continue;let d='';const m=(p[2]||'').match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);if(m){let yy=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):y;if(!m[3]&&+m[2]<new Date().getMonth()+1-1)yy++;d=yy+'-'+pad(+m[2])+'-'+pad(+m[1])}await addInv({nom:p[0],quantite:p[1]||'',peremption:d});n++}$('#bulk').value='';toast(n+' produit(s) ajouté(s)')};
 $('#inv').onclick=e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(id&&db)db.doc('inventaire/'+id).delete()};
 $('#inv').onchange=e=>{const id=e.target.dataset.q;if(id&&db)db.doc('inventaire/'+id).update({quantite:e.target.value})};
-['rq','ra','rt','rf'].forEach(i=>$('#'+i).addEventListener('input',()=>{shown=60;renderRecs()}));
+['rq','ra','rt','rf','rp'].forEach(i=>$('#'+i).addEventListener('input',()=>{shown=60;renderRecs()}));
 $('#rmore').onclick=()=>{shown+=60;renderRecs()};$('#rlist').onclick=e=>{const b=e.target.closest('[data-r]');if(b)openRec(b.dataset.r)};
 function renderCmp(d){if(!d){return}$('#cmpmeta').textContent=`${d.date?fr(d.date):''} · ${d.magasin||''} · total ${d.total||''}`;const ns=x=>x&&x.ns?`<span class="ns ns${esc(x.ns)}">${esc(x.ns)}</span>`:'<span class="muted">n.c.</span>';const av=x=>x&&x.avis?'★ '+esc(x.avis):'<span class="muted">n.c.</span>';
  $('#cmp').innerHTML=(d.articles||[]).map(a=>`<tr><td>${esc(a.besoin)}</td><td>${a.choix?esc(a.choix.nom):'<b>'+esc(a.manquant||'Introuvable')+'</b>'}</td><td style="white-space:nowrap">${a.choix?esc(a.choix.prix)+'<br><span class="muted">'+esc(a.choix.unite)+'</span>':''}</td><td>${ns(a.choix)}</td><td>${av(a.choix)}</td><td class="muted">${(a.autres||[]).map(o=>`${esc(o.nom)} : ${esc(o.prix)} (${esc(o.unite)})${o.ns?' NS '+esc(o.ns):''}${o.avis?' ★'+esc(o.avis):''}${o.note?' · '+esc(o.note):''}`).join('<br>')}</td></tr>`).join('')}
@@ -349,7 +357,7 @@ $('#scanlive').onclick=async()=>{const st=$('#camst');$('#cam').classList.add('o
   camRd=new ZX.BrowserMultiFormatReader(h);st.textContent='Vise le code-barres, bien éclairé.';
   const res=await camRd.decodeOnceFromConstraints({video:{facingMode:'environment'}},'camv');stopCam();if(navigator.vibrate)navigator.vibrate(60);fillFromEan(res.getText())
  }catch(e){if($('#cam').classList.contains('on'))st.textContent='Caméra indisponible : autorise-la dans les réglages, ou utilise le bouton Photo.'}};
-const all=()=>{renderToday();renderSide();renderInv();renderRecs();renderCourses();if(typeof renderDlc==='function')renderDlc();if(typeof renderSem==='function'){renderSem();renderDispo()}};
+const all=()=>{mixe();renderToday();renderSide();renderInv();renderRecs();renderCourses();if(typeof renderDlc==='function')renderDlc();if(typeof renderSem==='function'){renderSem();renderDispo()}};
 const GROUPES={jour:[['jour',"Aujourd'hui"]],calendrier:[['calendrier','Calendrier']],repas:[['aujourdhui','Ce soir'],['frigo','Frigo'],['recettes','Recettes'],['courses','Courses']],suivi:[['objectifs','Objectifs'],['forme','Forme'],['argent','Argent']]};
 function route(){const h=location.hash.slice(1)||'jour';const g=Object.keys(GROUPES).find(k=>GROUPES[k].some(x=>x[0]===h))||'jour',v=g==='jour'?'jour':h;document.body.dataset.g=g;document.querySelectorAll('[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('nav a').forEach(a=>{const o=a.dataset.g===g;a.classList.toggle('on',o);o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('#titre').textContent={jour:"Aujourd'hui",calendrier:'Calendrier',repas:'Repas',suivi:'Mon suivi'}[g];$('#sousnav').innerHTML=GROUPES[g].length>1?GROUPES[g].map(x=>`<a href="#${x[0]}" class="${x[0]===v?'on':''}" ${x[0]===v?'aria-current="page"':''}>${x[1]}</a>`).join(''):'';if(g!=='jour')$('#soleil').innerHTML='';
@@ -376,14 +384,14 @@ function start(){db=mkDb();
  const err=()=>{clearTimeout(timer);$('#sub').textContent='Tes données sont momentanément indisponibles.'};
  const ok=s=>{if(!s.metadata.fromCache)clearTimeout(timer)};
  db.collection('inventaire').onSnapshot(s=>{ok(s);inv=s.docs.map(d=>({id:d.id,...d.data()}));all()},err);
- db.collection('recettes').onSnapshot(s=>{ok(s);recs=s.docs.flatMap(d=>(d.data().r||[]));all()},err);
- db.collection('macros').onSnapshot(s=>{MAC=Object.assign({},...s.docs.map(d=>d.data().m||{}));all()},err);
- db.doc('gouts/plats').onSnapshot(s=>{NOTES=s.exists?(s.data().v||{}):{};renderToday()},err);
+ db.collection('recettes').onSnapshot(s=>{ok(s);recsB=s.docs.flatMap(d=>(d.data().r||[]));all()},err);
+ db.collection('macros').onSnapshot(s=>{macB=Object.assign({},...s.docs.map(d=>d.data().m||{}));all()},err);
+ db.doc('gouts/plats').onSnapshot(s=>{NOTES=s.exists?(s.data().v||{}):{};mixe();renderToday()},err);
  db.doc('courses/liste').onSnapshot(s=>{courses=s.exists?(s.data().articles||[]).map(a=>({...a})):[];renderCourses()},err);
- db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];renderToday();renderSide()},err);
+ db.doc('historique/plats').onSnapshot(s=>{hist=s.exists?(s.data().liste||[]):[];mixe();renderToday();renderSide()},err);
  db.doc('comparatifs/dernier').onSnapshot(s=>{if(s.exists)renderCmp(s.data())},err);
  db.doc('menu/aujourdhui').onSnapshot(s=>{menuJour=s.exists?s.data():null;pickMenu()},err);
- db.doc('menu/semaine').onSnapshot(s=>{menuSem=s.exists?s.data():null;pickMenu();if(window.capRendre)capRendre();if(typeof renderSem==='function')renderSem()},err)}
+ db.doc('menu/semaine').onSnapshot(s=>{menuSem=s.exists?s.data():null;mixe();pickMenu();if(window.capRendre)capRendre();if(typeof renderSem==='function')renderSem()},err)}
 function showLogin(){clearTimeout(timer);$('#login').classList.add('on');$('#sub').textContent='Connecte-toi pour retrouver ta cuisine.'}
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lst').textContent='Connexion…';const {error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
  if(error){$('#lst').textContent='Connexion refusée. Vérifie ton e-mail et ton mot de passe. Si tu viens de créer ton compte, demande à Claude de l\'activer.';return}$('#login').classList.remove('on');start()};
@@ -576,7 +584,7 @@ $('#displ').addEventListener('click',e=>{const b=e.target.closest('[data-dr]');i
 // Lecture directe avec contrôle d'erreur : on n'écrase jamais une liste qu'on n'a pas pu relire
 async function semLire(c,i){const {data,error}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();if(error)throw error;return data?data.data:{}}
 async function semValider(){if(semBusy||!semP||!db)return;semBusy=true;renderSem();
- try{const nv=semP.jours.map(j=>({d:j.d,id:j.id,t:j.t,note:semNote(j),lot:semE.lot})),dates=new Set(nv.map(j=>j.d));
+ try{const nv=semP.jours.map(j=>({d:j.d,id:j.id,t:j.t,note:semNote(j),lot:semE.lot,...(/^[kc]-/.test(j.id)?{i:(combo(j.id)||{}).i||[]}:{})})),dates=new Set(nv.map(j=>j.d));
   await chain;const [m,c]=await Promise.all([semLire('menu','semaine'),semLire('courses','liste')]);
   const jours=[...(m.jours||[]).filter(j=>j.d>=today()&&!dates.has(j.d)),...nv].sort((a,b)=>a.d<b.d?-1:1);
   const tete=s=>words(String(s).split(' : ')[0]).join();const garde=(c.articles||[]).filter(a=>a.menu!==semE.lot||a.ok);
