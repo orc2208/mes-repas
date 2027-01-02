@@ -1,5 +1,5 @@
 // Cap : toujours la dernière version en ligne (sans le cache HTTP de 10 min de GitHub Pages), copie locale si hors ligne.
-const C='cap-v6';const A=['./','./index.html','./menu.js','./combi.js','./cap.js','./corps.js','./compris.js','./cap.css','./gabarito.woff2','./manifest.webmanifest','./logo-192.png','./logo-512.png','./logo-180.png'];
+const C='cap-v7';const A=['./','./index.html','./menu.js','./cap.js','./corps.js','./compris.js','./cap.css','./gabarito.woff2','./manifest.webmanifest','./logo-192.png','./logo-512.png','./logo-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(a=>fetch(a,{cache:'reload'}).then(r=>r.ok&&c.put(a,r)).catch(()=>{})))));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
