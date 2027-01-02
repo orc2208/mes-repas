@@ -23,7 +23,7 @@ const ING=[
  ['porc',/porc\b/,200,'g',null],['veau',/\bveau/,200,'g',null],['canard',/canard|magret/,200,'g',null],['agneau',/agneau/,200,'g',null],
  ['boeuf',/boeuf|steak|rumsteck|tournedos|entrecote|bavette|faux-filet/,200,'g','Bœuf à griller'],
  ['saumon',/saumon/,150,'g','Saumon'],
- ['crevette',/crevette|gambas/,150,'g','Crevettes'],['moule',/moules?\b/,500,'g','Moules'],
+ ['crevette',/crevette|gambas/,150,'g','Crevettes'],['moule',/\bmoules?\b/,500,'g','Moules'],
  ['noble',/saint-jacques|petoncle|lotte|espadon|homard|foie gras/,150,'g',null],
  ['poisson',/poisson|pangasius|filets? de (loup|bar)|colin|cabillaud|merlu|\blieu\b|truite|maquereau/,200,'g','Filets de poisson blanc'],
  ['tofu',/tofu/,150,'g','Tofu'],
@@ -43,6 +43,7 @@ const ING=[
  ['creme',/creme|semi-epaisse/,100,'ml','Crème légère'],['raclette',/raclette/,60,'g','Fromage à raclette'],
  ['rape',/emmental|gruyere|gouda|comte|fromage rape|cheddar|^fromage$/,40,'g','Fromage râpé'],
  ['parmesan',/parmesan/,20,'g','Parmesan'],['mozza',/mozzarella/,60,'g','Mozzarella'],
+ ['semoule',/(?:^|[^l] )semoule|couscous/,70,'g','Semoule'],['quinoa',/quinoa/,70,'g','Quinoa'],['choufleur',/chou.?fleur/,200,'g','Chou-fleur'],['poireau',/poireau/,200,'g','Poireaux'],['asperge',/asperge/,180,'g','Asperges vertes'],
  ['base',/^(.* )?(sel|poivre|huile( .*)?|vinaigre( .*)?|moutarde( .*)?|sauce soja|soja|farine|sucre|cumin|curcuma|paprika|cannelle|gingembre|muscade|origan|thym|laurier|herbes?( .*)?|persil|ciboulette|basilic|bouillon( .*)?|epices?( .*)?|piment|maizena|fecule|beurre|miel|eau|sauce pour .*|assaisonnement .*)$/,0,'','']];
 const nu=s=>s.replace(/^[\d.,/½¼¾ ]+\s*((kg|g|ml|cl|l|c\. ?a\. ?[scS]\.?|c\.a\.[sc]\.?|cuilleres? a (soupe|cafe)|gousses?|tranches?|pincees?|gros|grosses?|petite?s?)\s+)*(de |d')?/,'');
 const cle=nom=>{const n=nu(norm(nom));for(const x of ING)if(x[1].test(n))return x[0];return''};
