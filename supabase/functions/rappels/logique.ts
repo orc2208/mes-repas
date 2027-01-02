@@ -27,6 +27,11 @@ export function dus(e: Etat): Rappel[] {
     out.push({ cle: "matin", t: "Ta journée", x: l.slice(0, 5).join(" · ") || "Rien de prévu. Profites-en pour avancer sur un objectif.", u: "#jour" });
   }
   if (on("rdv")) for (const r of rdv) { const m = mn(r.data.h); if (r.data.d === e.jour && m !== null && du(Math.max(0, m - 60)) && !silence(r.data.k)) out.push({ cle: "rdv-" + r.id + "-" + r.data.h, t: `${r.data.t} à ${hm(m)}`, x: [r.data.lieu, r.data.regler].filter(Boolean).join(" · ") || "C'est dans 1 heure.", u: "#calendrier" }); }
+  // Dates limites : au délai choisi, puis 7, 3 et 1 jours avant
+  if (on("limite") && du(540)) for (const n of notes) { const r = Math.round((Date.parse(n.data.d) - Date.parse(e.jour)) / 864e5), a = +n.data.av || 0;
+    if (r > 0 && r <= a && [a, 7, 3, 1].includes(r)) out.push({ cle: `limite-${n.id}-${r}`, t: r === 1 ? "Date limite demain" : `Date limite dans ${r} jours`, x: n.data.t, u: "#jour" }); }
+  // Santé muette depuis trois jours : le raccourci de l'iPhone ne passe plus
+  if (on("limite") && du(750)) { const s = tous("sante").map(x => x.id).sort().pop(); if (s && Math.round((Date.parse(e.jour) - Date.parse(s)) / 864e5) === 3) out.push({ cle: "sante", t: "Santé n'envoie plus rien", x: "Rien reçu depuis 3 jours. Lance ton raccourci à la main pour vérifier.", u: "#forme" }); }
   if (on("notes")) {
     for (const n of notes) if (n.data.d === e.jour && n.data.h && du(mn(n.data.h)) && !silence(n.data.w ? "travail" : "")) out.push({ cle: "note-" + n.id + "-" + n.data.h, t: "Pense-bête", x: n.data.t, u: "#jour" });
     const l = notes.filter(n => n.data.d === e.jour && !n.data.h && !(n.data.w && silence("travail"))); if (l.length && du(735)) out.push({ cle: "notes", t: l.length > 1 ? `${l.length} choses à faire aujourd'hui` : "À faire aujourd'hui", x: l.map(n => n.data.t).slice(0, 4).join(" · "), u: "#jour" });

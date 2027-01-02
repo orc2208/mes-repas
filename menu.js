@@ -142,6 +142,6 @@ function analyser(r,inv,auj,estimer,cache){const stock=cache||preparerStock(inv,
   const c=consommer(stock,{ks:[{nom:String(nom),k}]},auj,1);if(c.manque.length)miss.push([nom,q,'ko']);else{have.push([nom,q,'ok']);c.pris.forEach(({s})=>used.set(s.id,s))}}
  return{have,miss,used:[...used.keys()]}}
 const prets=(inv,auj)=>inv.filter(x=>PRET.test(norm(x.nom))&&!/pate|sauce/.test(norm(x.nom))&&(!x.peremption||x.peremption>=auj)).sort((a,b)=>(a.peremption||'9')<(b.peremption||'9')?-1:1);
-root.MenuSemaine={planifier,analyser,preparerStock,prets,refuse:r=>(r.i||[]).some(x=>REFUS.has(cle(Array.isArray(x)?x[0]:x))),plus,iso,_test:{cle,cleStock,quantite,portions,profil,propre}};
+root.MenuSemaine={cle,quantite,fiche:k=>FICHE[k],planifier,analyser,preparerStock,prets,refuse:r=>(r.i||[]).some(x=>REFUS.has(cle(Array.isArray(x)?x[0]:x))),plus,iso,_test:{cle,cleStock,quantite,portions,profil,propre}};
 if(typeof module!=='undefined')module.exports=root.MenuSemaine;
 })(typeof window!=='undefined'?window:globalThis);

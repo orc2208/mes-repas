@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     const { data: ps, error } = await admin.from("docs").select("owner").eq("coll", "push"); if (error) throw error;
     const t = heureParis(new Date()); let n = 0;
     for (const owner of new Set((ps ?? []).map(p => p.owner as string))) {
-      const { data: docs, error: e2 } = await admin.from("docs").select("coll,id,data").eq("owner", owner).or(`coll.in.(rdv,notes,cap,menu,inventaire),and(coll.eq.jour,id.eq.${t.jour}),and(coll.eq.envois,id.eq.${t.jour}),and(coll.eq.envois,id.eq.${t.jour.slice(0, 7)}),and(coll.eq.budget,id.eq.${t.jour.slice(0, 7)})`); if (e2) throw e2;
+      const { data: docs, error: e2 } = await admin.from("docs").select("coll,id,data").eq("owner", owner).or(`coll.in.(rdv,notes,cap,menu,inventaire,sante),and(coll.eq.jour,id.eq.${t.jour}),and(coll.eq.envois,id.eq.${t.jour}),and(coll.eq.envois,id.eq.${t.jour.slice(0, 7)}),and(coll.eq.budget,id.eq.${t.jour.slice(0, 7)})`); if (e2) throw e2;
       const e: Etat = { docs: docs ?? [], ...t };
       const faits = e.docs.find(d => d.coll === "envois" && d.id === t.jour)?.data ?? {}, mois = e.docs.find(d => d.coll === "envois" && d.id === t.jour.slice(0, 7))?.data ?? {};
       for (const r of dus(e)) {
