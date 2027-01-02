@@ -193,6 +193,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <p class="note">Tout ce qui est sur cette liste, y compris maison et hygiène, part dans le panier Leclerc du vendredi avec le même comparatif prix, Nutri-Score et avis. Pour le Drive : dis à Claude « remplis mon panier Leclerc ». Il reprend cette liste, compare les prix et remplit le panier. Toi, tu choisis le créneau et tu valides.</p></section>
 <section data-v="forme"><div class="grid"><div class="side">
 <div class="box cap" id="capforme"></div>
+<div class="box cap" id="capprog"></div>
 <div class="box"><h3>Aujourd'hui</h3><div id="fobj"></div></div>
 <div class="box"><h3>Ajouter ce que j'ai mangé</h3>
 <form id="fj" class="filters">
@@ -209,6 +210,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <form id="fpf" class="filters"><label>Poids (kg)<input id="fpk" type="number" step="0.1" min="30" max="200" required></label><button class="btn">Enregistrer</button></form></div>
 <div class="box"><h3>Sport des 7 derniers jours</h3><div id="fsport"><p class="muted">Rien encore.</p></div></div>
 <div class="box"><h3>Connexions</h3>
+<p class="note" id="sstat" style="margin:0 0 12px"></p>
 <p hidden><span id="fstr"></span><button id="fstrc" type="button"></button><button id="fstrs" type="button"></button></p>
 <p><b>Apple Santé, Apple Watch et Strava</b> : un raccourci iPhone envoie chaque soir tes calories actives, tes pas et ton poids. Tes séances Strava y sont comprises si Strava est relié à Santé (Strava → Réglages → Applications, services et appareils → Santé).</p>
 <p style="margin:8px 0"><button class="btn" id="fsk" type="button">Créer ma clé Santé</button></p><div id="fskout" class="muted"></div>
@@ -369,7 +371,7 @@ function mkDb(){const subs=[];const sp=p=>{const i=p.lastIndexOf('/');return[p.s
   delete:async()=>{const {error}=await sb.from('docs').delete().eq('coll',c).eq('id',i);if(error)throw error;refresh(false)},
   onSnapshot:(cb,err)=>{const x={k:'d',c,i,cb,err};subs.push(x);run(x);return()=>{}}}};
  return{doc:ref,collection:c=>({doc:i=>ref(c+'/'+i),add:async d=>{const i=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);await ref(c+'/'+i).set(d)},
-  onSnapshot:(cb,err)=>{const x={k:'c',c,cb,err,slow:c==='recettes'||c==='macros'||c==='jour'||c==='proches'||c==='projets'};subs.push(x);run(x);return()=>{}}})}}
+  onSnapshot:(cb,err)=>{const x={k:'c',c,cb,err,slow:c==='recettes'||c==='macros'||c==='jour'||c==='proches'||c==='projets'||c==='journal'||c==='seances'||c==='sante'};subs.push(x);run(x);return()=>{}}})}}
 function start(){db=mkDb();
  const err=()=>{clearTimeout(timer);$('#sub').textContent='Tes données sont momentanément indisponibles.'};
  const ok=s=>{if(!s.metadata.fromCache)clearTimeout(timer)};
@@ -411,7 +413,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 
 </script><script>
 (()=>{const $$=s=>document.querySelector(s);const today=()=>new Date().toLocaleDateString('sv-SE');const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const POIDS=64,PROT=Math.round(POIDS*1.8),BASE=1900;
+const BASE=1900;let PROT=115;
 const fn=async(route,opt={})=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/api/'+route,{method:opt.method||'POST',headers:{authorization:'Bearer '+session.access_token,apikey:CFG.key,'content-type':'application/json'},body:opt.body?JSON.stringify(opt.body):undefined});return r.json()};
 const getDoc=async(c,i)=>{const {data}=await sb.from('docs').select('data').eq('coll',c).eq('id',i).maybeSingle();return data?data.data:null};
 const getColl=async c=>{const {data}=await sb.from('docs').select('id,data').eq('coll',c);return data||[]};
@@ -423,7 +425,7 @@ async function render(){if(!sb)return;const d=today();
  const [j,sante,strava]=await Promise.all([getDoc('journal',d),getColl('sante'),getDoc('sport','strava')]);journal=j||{items:[]};
  const sj=(sante.find(x=>x.id===d)||{}).data||{};const acts=(strava&&strava.activites)||[];
  const kSport=(sj.kcal_actives!=null?sj.kcal_actives:acts.filter(a=>a.d===d).reduce((s,a)=>s+(a.kcal||0),0))||0;
- const objK=BASE+kSport;const t=journal.items.reduce((s,x)=>({k:s.k+x.kcal,p:s.p+x.p,g:s.g+x.g,l:s.l+x.l}),{k:0,p:0,g:0,l:0});
+ PROT=window.capCible?capCible().p:PROT;const objK=BASE+kSport;const t=journal.items.reduce((s,x)=>({k:s.k+x.kcal,p:s.p+x.p,g:s.g+x.g,l:s.l+x.l}),{k:0,p:0,g:0,l:0});
  $$('#fobj').innerHTML=`<div class="kcal">${rond(t.k,objK)}<div>`+bar('Protéines',t.p,PROT,'g','var(--bas)')+bar('Glucides',t.g,Math.max(0,(objK-PROT*4-objK*0.28)/4),'g','var(--mus)')+bar('Lipides',t.l,objK*0.28/9,'g','#4aa3c4')+`</div></div><p class="muted" style="margin-top:8px">Objectif : base ${BASE} kcal${kSport?` + ${Math.round(kSport)} kcal de sport aujourd'hui`:''}, protéines 1,8 g/kg (${PROT} g). Estimation à ajuster.</p>`;
  $$('#fjlist').innerHTML=journal.items.length?'<ul class="cl sp" style="margin-top:10px">'+journal.items.map((x,i)=>`<li><span>${esc(x.nom)}${x.q>1?` (${x.q} g)`:''}</span><span>${Math.round(x.kcal)} kcal · P ${Math.round(x.p)} · G ${Math.round(x.g)} · L ${Math.round(x.l)} <a href="#forme" data-del="${i}" class="croix" aria-label="Retirer">✕</a></span></li>`).join('')+'</ul>':'';
  const days=[...Array(7)].map((_,i)=>new Date(Date.now()-i*864e5).toLocaleDateString('sv-SE'));
@@ -622,5 +624,5 @@ async function iaVarier(){if(iaAttend||!semP)return;const opt=iaOptions(),depart
  catch(e){if(semP===depart)toast(e.message==='delai'?'Ton Mac n\'a pas répondu, menu inchangé':'Choix de l\'IA refusé, menu inchangé')}finally{renderSem()}}
 setInterval(()=>{if(!document.hidden)iaEtat()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)iaEtat()});setTimeout(iaEtat,2500);
 </script>
-<script src="cap.js"></script>
+<script src="cap.js"></script><script src="corps.js"></script>
 </body></html>

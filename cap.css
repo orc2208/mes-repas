@@ -29,3 +29,4 @@ nav{grid-template-columns:1fr 1fr 74px 1fr 1fr}nav .plus{width:62px;height:62px;
 .cf{display:grid;gap:12px}.cf .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cf textarea{min-height:88px}#cmb>*+*{margin-top:14px}#cmb .ft{display:flex;justify-content:space-between;align-items:center;gap:10px}#cmb .ft h2{margin:0}#cmb .ft .crd{background:var(--chip);color:var(--ink)}#cmb .box{background:var(--bg);box-shadow:none}
 @media(min-width:900px){section.cap{max-width:760px;margin-inline:auto}nav .plus{width:44px;height:44px;min-height:44px;margin:0;border:0;box-shadow:none}nav .plus .ic{width:24px;height:24px}#cmb{max-width:560px}}
 [hidden]{display:none!important}
+.ast input,.ser input{width:68px;min-height:42px;padding:6px 8px;text-align:center;flex:none;background:var(--surf)}.ast{gap:8px}.ser{gap:8px;padding:7px 0}.ser.ok input{background:var(--basbg);border-color:transparent;color:var(--bas);font-weight:700}.ser>.muted:first-child{width:14px}
