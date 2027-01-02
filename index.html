@@ -624,5 +624,5 @@ async function iaVarier(){if(iaAttend||!semP)return;const opt=iaOptions(),depart
  catch(e){if(semP===depart)toast(e.message==='delai'?'Ton Mac n\'a pas répondu, menu inchangé':'Choix de l\'IA refusé, menu inchangé')}finally{renderSem()}}
 setInterval(()=>{if(!document.hidden)iaEtat()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)iaEtat()});setTimeout(iaEtat,2500);
 </script>
-<script src="cap.js"></script><script src="corps.js"></script>
+<script src="cap.js"></script><script src="corps.js"></script><script src="compris.js"></script>
 </body></html>
